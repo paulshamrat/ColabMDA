@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+title: "ColabMDA: Resume-safe molecular dynamics workflows for Google Colab and GPU systems"
+message: "If you use ColabMDA in your research, please cite this software using the metadata below."
+type: software
+authors:
+  - family-names: Paul
+    given-names: Shamrat Kumar
+    affiliation: Clemson University
+doi: 10.5281/zenodo.24401155
+url: https://doi.org/10.5281/zenodo.24401155
+repository-code: https://github.com/paulshamrat/ColabMDA
+license: MIT
