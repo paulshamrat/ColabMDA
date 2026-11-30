@@ -61,6 +61,7 @@ known-first-party = ["colabmda"]
 
 [tool.setuptools.package-data]
 "colabmda.amber.params" = ["*.prepi", "*.frcmod"]
+"colabmda.mlip" = ["setup.sh"]
 
 [tool.setuptools.data-files]
 "share/colabmda/examples/hpc" = ["examples/hpc/*.slurm"]
