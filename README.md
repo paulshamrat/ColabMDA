@@ -2,7 +2,7 @@
 
 [![Release](https://img.shields.io/github/v/tag/paulshamrat/ColabMDA)](https://github.com/paulshamrat/ColabMDA/tags) [![Python CI](https://github.com/paulshamrat/ColabMDA/actions/workflows/python-test.yml/badge.svg?branch=main)](https://github.com/paulshamrat/ColabMDA/actions/workflows/python-test.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/paulshamrat/ColabMDA) [![Issues](https://img.shields.io/github/issues/paulshamrat/ColabMDA)](https://github.com/paulshamrat/ColabMDA/issues) [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black) [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff) [![GitHub Stars](https://img.shields.io/github/stars/paulshamrat/ColabMDA)](https://github.com/paulshamrat/ColabMDA/stargazers)
 
-**ColabMDA** is a specialized framework for running high-quality Molecular Dynamics simulations on Google Colab without the fear of losing your progress. The biggest challenge with Google Colab is session timeouts and disconnections, which frequently destroy hours of simulation work. **ColabMDA fixes this** with a "resume-safe" architecture that continuously saves checkpoints directly to Google Drive. If your session expires, you can resume exactly where you left off with one simple command. From homology modeling and point mutations to 24-stage equilibration and publication-ready comparative figures, ColabMDA handles the entire pipeline using free cloud GPUs.
+**ColabMDA** is a specialized framework for running high-quality Molecular Dynamics simulations on Google Colab without the fear of losing your progress. The biggest challenge with Google Colab is session timeouts and disconnections, which frequently destroy hours of simulation work. **ColabMDA fixes this** with a "resume-safe" architecture that continuously saves checkpoints directly to Google Drive. If your session expires, you can resume exactly where you left off with one simple command. From homology modeling and point mutations to 24-stage equilibration, hybrid ML/MM neural potentials (`MACE-Polar`), and publication-ready comparative figures, ColabMDA handles the entire pipeline using cloud or workstation GPUs.
 
 ---
 
@@ -20,6 +20,7 @@ the local commands. Developer setup and support are in [CONTRIBUTING.md](CONTRIB
 | 01 | [Trp-cage apo](docs/tutorials/colab/trpcage_apo.md) | Colab | Colab | Quick test |
 | 02 | [KRAS apo](docs/tutorials/colab/kras_apo_colab.md) | Colab | Colab | Cloud workflow |
 | 03 | [KRAS apo](docs/tutorials/colab/kras_apo.md) | Local | Colab | Local preparation, cloud simulation |
+| 04 | [CDKL5 ATP-Mg Hybrid ML/MM](docs/tutorials/colab/cdkl5_atpmg_mlip.md) | Local / Colab | Colab / GPU | MACE-Polar active-site neural potential |
 
 ## 2. Workflow overview
 
