@@ -86,21 +86,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full release history.
 
 ## Citation
 
-If you use ColabMDA in your research, please cite the software archive:
-
-> Paul SK. **ColabMDA: Resume-safe molecular dynamics workflows for Google Colab and GPU systems.** Zenodo. doi: [10.5281/zenodo.24401155](https://doi.org/10.5281/zenodo.24401155).
-
-```bibtex
-@software{paul_colabmda_zenodo,
-  author       = {Paul, Shamrat Kumar},
-  title        = {ColabMDA: Resume-safe molecular dynamics workflows for Google Colab and GPU systems},
-  publisher    = {Zenodo},
-  doi          = {10.5281/zenodo.24401155},
-  url          = {https://doi.org/10.5281/zenodo.24401155}
-}
-```
-
-### Related publications
+If you use ColabMDA in your research, please cite the underlying studies:
 
 > Paul SK, Saddam M, Rahaman KA, Choi JG, Lee SS, Hasan M. **Molecular modeling, molecular dynamics simulation, and essential dynamics analysis of grancalcin: An upregulated biomarker in experimental autoimmune encephalomyelitis mice.** *Heliyon*. 2022 Oct 23;8(10):e11232. doi: [10.1016/j.heliyon.2022.e11232](https://doi.org/10.1016/j.heliyon.2022.e11232). PMID: 36340004; PMCID: PMC9626934.
 >
@@ -111,6 +97,20 @@ If you use ColabMDA in your research, please cite the software archive:
 > [![Cited by](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.openalex.org%2Fworks%2Fhttps%3A%2F%2Fdoi.org%2F10.1016%2Fj.heliyon.2024.e41166&query=%24.cited_by_count&label=cited%20by&color=blue)](https://doi.org/10.1016/j.heliyon.2024.e41166)
 >
 > Paul SK, Poudel P, Panday SK, Alexov E. **Decoding CDKL5 Deficiency Disorder: A Unified Molecular Mechanism for Diverse Disease-causing Genotypes.** *(Manuscript in revision).*
+
+To cite the software archive directly:
+
+> Paul SK. **ColabMDA: accessible cloud workflows for biomolecular modeling and machine learning.** Zenodo. doi: [10.5281/zenodo.24401155](https://doi.org/10.5281/zenodo.24401155).
+
+```bibtex
+@software{paul_colabmda_zenodo,
+  author       = {Paul, Shamrat Kumar},
+  title        = {ColabMDA: accessible cloud workflows for biomolecular modeling and machine learning},
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.24401155},
+  url          = {https://doi.org/10.5281/zenodo.24401155}
+}
+```
 
 ---
 
