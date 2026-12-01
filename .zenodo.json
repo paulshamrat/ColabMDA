@@ -1,0 +1,18 @@
+{
+  "title": "ColabMDA: accessible cloud workflows for biomolecular modeling and machine learning",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Paul, Shamrat Kumar",
+      "affiliation": "Clemson University"
+    }
+  ],
+  "keywords": [
+    "molecular dynamics",
+    "OpenMM",
+    "Google Colab",
+    "computational biophysics",
+    "machine learning"
+  ]
+}
