@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   build-and-publish:
@@ -30,24 +31,14 @@ jobs:
     - name: Generate checksums
       run: |
         cd dist
-        sha256sum * > SHA256SUMS
+        sha256sum * > ../SHA256SUMS
 
     - name: Upload artifacts to GitHub Release
       uses: softprops/action-gh-release@v2
       with:
         files: |
           dist/*
+          SHA256SUMS
 
-    - name: Check optional PyPI publishing
-      id: pypi
-      env:
-        PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
-      run: |
-        if [ -n "$PYPI_API_TOKEN" ]; then echo "enabled=true" >> "$GITHUB_OUTPUT"; fi
-
-    - name: Publish to PyPI (optional)
-      if: steps.pypi.outputs.enabled == 'true'
-      uses: pypa/gh-action-pypi-publish@27b31702a0e7fc50959f5ad993c78deac1bdfc29
-      with:
-        user: __token__
-        password: ${{ secrets.PYPI_API_TOKEN }}
+    - name: Publish to PyPI via Trusted Publishing
+      uses: pypa/gh-action-pypi-publish@release/v1
