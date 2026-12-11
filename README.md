@@ -8,12 +8,22 @@
 
 ## 1. Getting started
 
+Install the complete simulation environment (**OpenMM**, **AmberTools**, **PyMOL**, and **ColabMDA** from PyPI) on Linux, [WSL2](https://learn.microsoft.com/en-us/windows/wsl/install), or Google Colab:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh)"
+```
+
+To install or upgrade the Python CLI package inside an existing environment:
+
+```bash
+pip install -U colabmda
+```
+
 These tutorials guide you from protein structure preparation to molecular dynamics
 simulation and analysis. Start with Trp-cage for a quick test, or use KRAS to compare
 the WT and G12D variants. Each tutorial includes installation and Google login
-instructions. Use Linux or
-Windows through [WSL2](https://learn.microsoft.com/en-us/windows/wsl/install) for
-the local commands. Developer setup and support are in [CONTRIBUTING.md](CONTRIBUTING.md).
+instructions. Developer setup and support are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | # | Tutorial | Preparation | Simulation | Purpose |
 | :---: | :--- | :--- | :--- | :--- |
@@ -115,5 +125,9 @@ To cite the software archive directly:
 ---
 
 <p align="center">
+  <a href="https://pepy.tech/projects/colabmda"><img src="https://static.pepy.tech/badge/colabmda" alt="PyPI Downloads" /></a>
+  <a href="https://github.com/paulshamrat/ColabMDA/releases"><img src="https://img.shields.io/github/downloads/paulshamrat/ColabMDA/total?label=GitHub%20Downloads&style=flat-square" alt="GitHub Release Downloads" /></a>
   <img src="https://komarev.com/ghpvc/?username=paulshamrat&repo=ColabMDA&label=Visitors&color=blue&style=flat-square" alt="Visitors" />
+  <br />
+  <sub>Repository active since April 8, 2023 &middot; PyPI &amp; traffic tracking started December 11, 2026 &middot; <a href="docs/statistics.md">Statistics</a></sub>
 </p>

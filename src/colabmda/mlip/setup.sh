@@ -72,7 +72,8 @@ python -m pip install --quiet \
   matplotlib \
   pandas \
   scipy \
-  numpy
+  numpy \
+  colabmda
 
 # Configure conda activate/deactivate hooks so Torch and OpenMM plugin libs load cleanly.
 SITE_PACKAGES="$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
