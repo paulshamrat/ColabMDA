@@ -1,8 +1,8 @@
-name: Archive Weekly Download Statistics
+name: Archive Daily Download Statistics
 
 on:
   schedule:
-    - cron: "0 6 * * 1"
+    - cron: "15 6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Collect PyPI and GitHub download metrics
+      - name: Collect PyPI, Conda-Forge, and GitHub download metrics
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_PAT }}
@@ -36,8 +36,9 @@ jobs:
           today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
 
           def fetch_json(url, token=None):
-              headers = {"Accept": "application/vnd.github+json", "User-Agent": "colabmda-stats"}
+              headers = {"Accept": "application/json", "User-Agent": "colabmda-stats"}
               if token:
+                  headers["Accept"] = "application/vnd.github+json"
                   headers["Authorization"] = f"Bearer {token}"
               req = urllib.request.Request(url, headers=headers)
               with urllib.request.urlopen(req, timeout=20) as resp:
@@ -67,6 +68,16 @@ jobs:
               if exc.code != 404:
                   raise
 
+          conda_version = None
+          conda_total = 0
+          try:
+              anaconda = fetch_json("https://api.anaconda.org/package/conda-forge/colabmda")
+              conda_version = anaconda.get("latest_version")
+              conda_total = sum(int(f.get("ndownloads", 0)) for f in anaconda.get("files", []))
+          except urllib.error.HTTPError as exc:
+              if exc.code != 404:
+                  raise
+
           clones_14d = "n/a"
           views_14d = "n/a"
           try:
@@ -77,10 +88,15 @@ jobs:
           except urllib.error.HTTPError:
               pass
 
+          total_downloads = pypi_total + conda_total + gh_downloads
+
           payload = {
               "date": today,
+              "total_downloads": total_downloads,
               "pypi_total": pypi_total,
               "pypi_30d": pypi_30d,
+              "conda_version": conda_version,
+              "conda_total": conda_total,
               "gh_downloads": gh_downloads,
               "stars": stars,
               "forks": forks,
@@ -91,7 +107,7 @@ jobs:
           print(json.dumps(payload, indent=2))
           PY
 
-      - name: Update HISTORY.md on stats branch
+      - name: Update HISTORY.md and Shields endpoints on stats branch
         run: |
           set -euo pipefail
           WORK=$(mktemp -d)
@@ -114,19 +130,43 @@ jobs:
 
           work = Path(os.environ["WORK_DIR"])
           s = json.loads(Path("/tmp/colabmda_stats.json").read_text())
-          history = work / "HISTORY.md"
 
+          def write_badge(filename, label, message, color="blue"):
+              (work / filename).write_text(
+                  json.dumps(
+                      {
+                          "schemaVersion": 1,
+                          "label": label,
+                          "message": str(message),
+                          "color": color,
+                      },
+                      indent=2,
+                  )
+                  + "\n"
+              )
+
+          write_badge("downloads.json", "downloads", f"{s['total_downloads']:,}", "blue")
+          write_badge("pypi_downloads.json", "PyPI Downloads", f"{s['pypi_total']:,}", "blue")
+          write_badge("pypi_monthly.json", "PyPI / month", f"{s['pypi_30d']:,}", "blue")
+          if s["conda_version"]:
+              write_badge("conda_version.json", "conda-forge", f"v{s['conda_version']}", "blue")
+              write_badge("conda_downloads.json", "Conda Downloads", f"{s['conda_total']:,}", "blue")
+          else:
+              write_badge("conda_version.json", "conda-forge", "PR #36098", "orange")
+              write_badge("conda_downloads.json", "Conda Downloads", "pending", "lightgrey")
+
+          history = work / "HISTORY.md"
           header = (
               "# ColabMDA Download & Traffic History\n\n"
               "Tracking started **2026-12-11** (`v0.4.2` PyPI launch; repository created **2023-04-08**).\n"
               "Baseline 14-day GitHub traffic recorded on 2026-12-11: **301 clones (181 unique)**, **169 views (24 unique)**.\n\n"
-              "| Date (UTC) | PyPI Total (no mirrors) | PyPI Last 30d | GitHub Release Downloads | Stars | Forks | 14d Clones | 14d Views |\n"
-              "| :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- |\n"
+              "| Date (UTC) | Total Downloads | PyPI Total | PyPI 30d | Conda Total | GitHub Releases | Stars | Forks | 14d Clones | 14d Views |\n"
+              "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- | :--- |\n"
           )
 
           row = (
-              f"| {s['date']} | {s['pypi_total']} | {s['pypi_30d']} | "
-              f"{s['gh_downloads']} | {s['stars']} | {s['forks']} | "
+              f"| {s['date']} | {s['total_downloads']} | {s['pypi_total']} | {s['pypi_30d']} | "
+              f"{s['conda_total']} | {s['gh_downloads']} | {s['stars']} | {s['forks']} | "
               f"{s['clones_14d']} | {s['views_14d']} |"
           )
 
@@ -134,6 +174,22 @@ jobs:
           if history.exists():
               for line in history.read_text().splitlines():
                   if line.startswith("| 20") and not line.startswith(f"| {s['date']} |"):
+                      # Upgrade older 8-column rows cleanly if present
+                      parts = [p.strip() for p in line.strip("|").split("|")]
+                      if len(parts) == 8:
+                          parts = [
+                              parts[0],
+                              str(int(parts[1]) + int(parts[3])),
+                              parts[1],
+                              parts[2],
+                              "0",
+                              parts[3],
+                              parts[4],
+                              parts[5],
+                              parts[6],
+                              parts[7],
+                          ]
+                          line = "| " + " | ".join(parts) + " |"
                       existing_rows.append(line)
 
           existing_rows.append(row)
@@ -141,9 +197,9 @@ jobs:
           history.write_text(header + "\n".join(existing_rows) + "\n")
           PY
 
-          git -C "$WORK" add HISTORY.md
+          git -C "$WORK" add HISTORY.md downloads.json pypi_downloads.json pypi_monthly.json conda_version.json conda_downloads.json
           if ! git -C "$WORK" diff --cached --quiet; then
-            git -C "$WORK" commit -m "chore(stats): archive weekly download snapshot"
+            git -C "$WORK" commit -m "chore(stats): update daily download history and badge endpoints"
             git -C "$WORK" push origin stats
           else
             echo "No changes to push."

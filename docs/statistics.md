@@ -1,27 +1,29 @@
 # ColabMDA Statistics
 
-[![PyPI](https://img.shields.io/pypi/v/colabmda)](https://pypi.org/project/colabmda/) [![PyPI Total Downloads](https://static.pepy.tech/badge/colabmda)](https://pepy.tech/projects/colabmda) [![PyPI Monthly Downloads](https://img.shields.io/pypi/dm/colabmda?label=PyPI%20%2F%20month)](https://pypistats.org/packages/colabmda) [![GitHub Release Downloads](https://img.shields.io/github/downloads/paulshamrat/ColabMDA/total?label=GitHub%20Downloads)](https://github.com/paulshamrat/ColabMDA/releases) [![GitHub Stars](https://img.shields.io/github/stars/paulshamrat/ColabMDA)](https://github.com/paulshamrat/ColabMDA/stargazers) [![Visitors](https://komarev.com/ghpvc/?username=paulshamrat&repo=ColabMDA&label=Visitors&color=blue)](https://github.com/paulshamrat/ColabMDA)
+[![PyPI](https://img.shields.io/pypi/v/colabmda)](https://pypi.org/project/colabmda/) [![Conda-Forge](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaulshamrat%2FColabMDA%2Fstats%2Fconda_version.json)](https://github.com/conda-forge/staged-recipes/pull/36098) [![Total Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaulshamrat%2FColabMDA%2Fstats%2Fdownloads.json&label=Total%20Downloads)](https://github.com/paulshamrat/ColabMDA/blob/stats/HISTORY.md) [![PyPI Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaulshamrat%2FColabMDA%2Fstats%2Fpypi_downloads.json)](https://pypi.org/project/colabmda/) [![PyPI Monthly](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaulshamrat%2FColabMDA%2Fstats%2Fpypi_monthly.json)](https://pypistats.org/packages/colabmda) [![Conda Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaulshamrat%2FColabMDA%2Fstats%2Fconda_downloads.json)](https://anaconda.org/conda-forge/colabmda) [![GitHub Release Downloads](https://img.shields.io/github/downloads/paulshamrat/ColabMDA/total?label=GitHub%20Downloads)](https://github.com/paulshamrat/ColabMDA/releases) [![GitHub Stars](https://img.shields.io/github/stars/paulshamrat/ColabMDA)](https://github.com/paulshamrat/ColabMDA/stargazers) [![Visitors](https://komarev.com/ghpvc/?username=paulshamrat&repo=ColabMDA&label=Visitors&color=blue)](https://github.com/paulshamrat/ColabMDA)
 
 ---
 
 ## Download & Traffic Analytics
 
-Official package distribution on PyPI (`pip install colabmda`) and automated download/traffic archiving began on **December 11, 2026** with release **`v0.4.2`**. Prior to `v0.4.2`, all installations ran directly via Git clones from GitHub (`paulshamrat/ColabMDA`, active since **April 8, 2023**).
+Official package distribution on PyPI (`pip install colabmda`), `conda-forge` submission, and automated daily download archiving began on **December 11, 2026** with release **`v0.4.2`**. Prior to `v0.4.2`, all installations ran directly via Git clones from GitHub (`paulshamrat/ColabMDA`, active since **April 8, 2023**).
 
 | Milestone / Metric | Date / Value | Source |
 | :--- | :--- | :--- |
 | **Repository Launched** | April 8, 2023 | [GitHub (`paulshamrat/ColabMDA`)](https://github.com/paulshamrat/ColabMDA) |
 | **Zenodo Software DOI** | `10.5281/zenodo.24401155` | [Zenodo Archive](https://doi.org/10.5281/zenodo.24401155) |
 | **PyPI & Analytics Start Date** | December 11, 2026 (`v0.4.2`) | [PyPI (`colabmda`)](https://pypi.org/project/colabmda/) |
+| **Conda-Forge Recipe Submission** | December 11, 2026 (`PR #36098`) | [`conda-forge/staged-recipes#36098`](https://github.com/conda-forge/staged-recipes/pull/36098) |
 | **Pre-PyPI 14-Day Git Clones** | 301 clones (181 unique cloners) | GitHub Traffic API baseline (Dec 11, 2026) |
 | **Pre-PyPI 14-Day Repo Views** | 169 views (24 unique visitors) | GitHub Traffic API baseline (Dec 11, 2026) |
 
 ### Live Analytics Dashboards
 
-- **Cumulative PyPI Downloads:** [pepy.tech/projects/colabmda](https://pepy.tech/projects/colabmda)
-- **Daily & Monthly PyPI Trends (Google BigQuery):** [pypistats.org/packages/colabmda](https://pypistats.org/packages/colabmda)
+- **Daily Historical Snapshots & Combined Totals:** [`HISTORY.md` (`stats` branch)](https://github.com/paulshamrat/ColabMDA/blob/stats/HISTORY.md) — updated daily by [`.github/workflows/statistics.yml`](../.github/workflows/statistics.yml).
+- **Cumulative PyPI Downloads:** [pepy.tech/projects/colabmda](https://pepy.tech/projects/colabmda) *(populates after PyPI's nightly Google BigQuery export)*
+- **Daily & Monthly PyPI Trends:** [pypistats.org/packages/colabmda](https://pypistats.org/packages/colabmda)
+- **Conda-Forge Package & Downloads:** [anaconda.org/conda-forge/colabmda](https://anaconda.org/conda-forge/colabmda) *(goes live automatically upon merge of [`PR #36098`](https://github.com/conda-forge/staged-recipes/pull/36098))*
 - **GitHub Release Asset Counts:** [github.com/paulshamrat/ColabMDA/releases](https://github.com/paulshamrat/ColabMDA/releases)
-- **Weekly Historical Snapshots:** [`HISTORY.md` (`stats` branch)](https://github.com/paulshamrat/ColabMDA/blob/stats/HISTORY.md) — automatically archived every Monday by [`.github/workflows/statistics.yml`](../.github/workflows/statistics.yml).
 
 ---
 
