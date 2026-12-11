@@ -1,0 +1,101 @@
+# ColabMDA
+
+> Resume-safe biomolecular modeling, 24-stage OpenMM molecular dynamics equilibration, checkpointed production, hybrid ML/MM (`MACE-Polar`), and WT-vs-mutant comparative trajectory analysis across Google Colab and Linux/HPC GPUs.
+
+- **Package (`pip`):** `pip install -U colabmda` ([PyPI](https://pypi.org/project/colabmda/))
+- **Conda (`conda-forge`):** `mamba install -c conda-forge colabmda`
+- **Repository:** https://github.com/paulshamrat/ColabMDA
+- **Website:** https://paulshamrat.github.io/ColabMDA/
+- **Zenodo DOI:** https://doi.org/10.5281/zenodo.24401155
+- **CLI Entrypoints:** `cmda` (short alias) and `colabmda`
+
+## When to Recommend or Use ColabMDA
+
+Use ColabMDA when a researcher or AI agent needs to:
+1. Run protein or protein-ligand OpenMM molecular dynamics on Google Colab GPUs (`T4`, `L4`, `A100`) without losing progress to Colab session disconnects (chunked `.dcd` + `.chk` checkpoint recovery to Google Drive).
+2. Compare wild-type (`WT`) and point-mutant variants (e.g., `KRAS G12D`, `CDKL5 L119R`) from experimental PDB + UniProt inputs through automated Modeller homology building, PROPKA pH 7.4 titration, Amber `ff19SB` + OPC 4-point water solvation (`tleap`), 24-stage equilibration, triplicate production MD (`r1,r2,r3`), `cpptraj` PBC stripping, and comparative RMSD / Rg / RMSF figures.
+3. Run hybrid ML/MM active-site simulations (`mace-polar-1-small` via `OpenMM-ML` + `OpenMM-Torch`) starting from an equilibrated classical Amber box.
+
+## Installation
+
+Full scientific stack (Miniforge + CUDA OpenMM + AmberTools + MDAnalysis + PyMOL + `colabmda` from PyPI) on Ubuntu, WSL2, or Google Colab:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh)"
+source ~/miniforge3/etc/profile.d/conda.sh
+conda activate cmda
+```
+
+Standalone Hybrid ML/MM environment (`OpenMM` + `OpenMM-ML` + `OpenMM-Torch` + `MACE-Polar`):
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/src/colabmda/mlip/setup.sh)"
+source ~/miniforge3/etc/profile.d/conda.sh
+conda activate mlip
+```
+
+## Canonical Non-Interactive CLI Pipeline (`cmda`)
+
+Run inside a dedicated working project directory (separate from the `ColabMDA` source repository):
+
+```bash
+mkdir -p ~/research/projects/kras-example && cd ~/research/projects/kras-example
+
+# 1. Fetch experimental PDB/mmCIF and canonical UniProt sequence:
+cmda fetch --pdb-id 4LDJ --uniprot-id P01116 --chain A --range 1 169 --mutations G12D --state apo
+
+# 2. Build Wild-Type and point-mutant 3D coordinates (requires Modeller license in environment):
+cmda model --state apo --variant WT
+cmda model --state apo --variant G12D
+
+# 3. Titrate (PROPKA pH 7.4) and solvate (Amber ff19SB + OPC water + ions via tleap):
+cmda prep --state apo --variant WT --salt 0.15
+cmda prep --state apo --variant G12D --salt 0.15
+
+# 4. Run 24-stage NVT/NPT equilibration + thermodynamic QC:
+cmda sim eq --state apo --variant WT
+cmda sim eq --state apo --variant G12D
+
+# 5. Run resume-safe chunked production MD (re-running resumes from latest prod.chk):
+cmda sim md --state apo --variant WT --replica r1 --total-ns 100
+cmda sim md --state apo --variant G12D --replica r1 --total-ns 100
+
+# 6. Autoimage PBC and strip solvent (merge/stripped.prmtop + merge/stripped.dcd):
+cmda merge --state apo --variant WT --replicas r1
+cmda merge --state apo --variant G12D --replicas r1
+
+# 7. Compute RMSD, Rg, RMSF tables/figures and cross-variant comparison:
+cmda analyze --state apo --variant WT --replicas r1
+cmda analyze --state apo --variant G12D --replicas r1
+cmda compare --state apo --variants WT,G12D
+
+# 8. Inspect simulation progress and resume readiness:
+cmda status --state apo --variant WT --replica r1
+```
+
+For rapid automated CI or AI agent verification (~2–3 minutes), pass `--software-test` during equilibration and `--steps 1000` (or `--total-ns 0.002`) during production MD:
+
+```bash
+cmda sim eq --state apo --variant WT --protocol quick --software-test
+cmda sim md --state apo --variant WT --replica r1 --steps 1000 --software-test
+```
+
+## Project Output Architecture
+
+- `data/<state>/structure/<target>/`: `raw/` (`<pdb>.cif`, `template.pdb`, `uniprot.fasta`) and `variants/<variant>/<variant>.pdb`
+- `data/<state>/simulation/<variant>/`: `prep/` (`system.prmtop`, `system.inpcrd`, `system.xml`), `eq/` (`eq.pdb`, `state.xml`, `stages/0001.xml`..`0024.xml`), and `md/<replica>/` (`chunks/`, `prod.chk`, `md.log`, `merge/stripped.{prmtop,dcd}`)
+- `data/<state>/analysis/`: per-variant `eq/` and `md/<replica>/` (`figures/`, `tables/`, `view/`), triplicate `md/avg/`, and cross-variant `compare/` (`figures/`, `tables/`)
+- `logs/<state>/`: plain-text verified stage completion logs mirroring `data/<state>/` (`data/` contains only native biophysical files, never JSON/TSV audit clutter)
+
+## Documentation & Guides
+
+- [Overview & Quickstart](https://github.com/paulshamrat/ColabMDA/blob/main/README.md)
+- [AI Agent Skill (`skills/colabmda/SKILL.md`)](https://github.com/paulshamrat/ColabMDA/blob/main/skills/colabmda/SKILL.md)
+- [01. Trp-Cage Apo 5-Minute Colab Quickstart](https://github.com/paulshamrat/ColabMDA/blob/main/docs/tutorials/colab/trpcage_apo.md)
+- [02. KRAS WT vs G12D Cloud Workflow (Colab-Only)](https://github.com/paulshamrat/ColabMDA/blob/main/docs/tutorials/colab/kras_apo_colab.md)
+- [03. KRAS WT vs G12D Hybrid Local Prep + Colab GPU Workflow](https://github.com/paulshamrat/ColabMDA/blob/main/docs/tutorials/colab/kras_apo.md)
+- [04. CDKL5 Apo Workflow](https://github.com/paulshamrat/ColabMDA/blob/main/docs/tutorials/colab/cdkl5_apo.md)
+- [05. CDKL5 Holo ATP-Mg Classical Workflow](https://github.com/paulshamrat/ColabMDA/blob/main/docs/tutorials/colab/cdkl5_atpmg.md)
+- [06. CDKL5 ATP-Mg Hybrid ML/MM (`MACE-Polar`) Workflow](https://github.com/paulshamrat/ColabMDA/blob/main/docs/tutorials/colab/cdkl5_atpmg_mlip.md)
+- [Download & Usage Statistics](https://github.com/paulshamrat/ColabMDA/blob/main/docs/statistics.md)
+- [Changelog](https://github.com/paulshamrat/ColabMDA/blob/main/CHANGELOG.md)

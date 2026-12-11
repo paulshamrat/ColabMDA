@@ -13,8 +13,13 @@ authors = [{name = "Shamrat Kumar Paul"}]
 keywords = [
   "molecular-dynamics",
   "openmm",
+  "ambertools",
   "modeller",
   "google-colab",
+  "homology-modeling",
+  "point-mutation",
+  "mlip",
+  "mace",
   "structural-biology",
   "biophysics",
 ]
@@ -37,7 +42,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/paulshamrat/ColabMDA"
+Homepage = "https://paulshamrat.github.io/ColabMDA/"
+Documentation = "https://paulshamrat.github.io/ColabMDA/"
 Repository = "https://github.com/paulshamrat/ColabMDA"
 Issues = "https://github.com/paulshamrat/ColabMDA/issues"
 Changelog = "https://github.com/paulshamrat/ColabMDA/blob/main/CHANGELOG.md"
