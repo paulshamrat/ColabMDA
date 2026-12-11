@@ -23,7 +23,9 @@ pip install -U colabmda
 These tutorials guide you from protein structure preparation to molecular dynamics
 simulation and analysis. Start with Trp-cage for a quick test, or use KRAS to compare
 the WT and G12D variants. Each tutorial includes installation and Google login
-instructions. Developer setup and support are in [CONTRIBUTING.md](CONTRIBUTING.md).
+instructions. Developer setup and support are in [CONTRIBUTING.md](CONTRIBUTING.md);
+AI and coding-agent references are in [llms.txt](llms.txt) and
+[skills/colabmda/SKILL.md](skills/colabmda/SKILL.md).
 
 | # | Tutorial | Preparation | Simulation | Purpose |
 | :---: | :--- | :--- | :--- | :--- |
