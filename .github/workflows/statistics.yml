@@ -1,0 +1,150 @@
+name: Archive Weekly Download Statistics
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  record-stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Collect PyPI and GitHub download metrics
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_PAT }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+          from pathlib import Path
+
+          repo = os.environ["REPO"]
+          gh_token = os.environ["GH_TOKEN"]
+          traffic_token = os.environ.get("TRAFFIC_TOKEN") or gh_token
+          today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+
+          def fetch_json(url, token=None):
+              headers = {"Accept": "application/vnd.github+json", "User-Agent": "colabmda-stats"}
+              if token:
+                  headers["Authorization"] = f"Bearer {token}"
+              req = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(req, timeout=20) as resp:
+                  return json.loads(resp.read().decode("utf-8"))
+
+          repo_info = fetch_json(f"https://api.github.com/repos/{repo}", gh_token)
+          stars = int(repo_info.get("stargazers_count", 0))
+          forks = int(repo_info.get("forks_count", 0))
+
+          releases = fetch_json(f"https://api.github.com/repos/{repo}/releases?per_page=100", gh_token)
+          gh_downloads = sum(
+              int(asset.get("download_count", 0))
+              for rel in releases
+              for asset in rel.get("assets", [])
+          )
+
+          pypi_total = 0
+          pypi_30d = 0
+          try:
+              overall = fetch_json("https://pypistats.org/api/packages/colabmda/overall")
+              for row in overall.get("data", []):
+                  if row.get("category") == "without_mirrors":
+                      pypi_total += int(row.get("downloads", 0))
+              recent = fetch_json("https://pypistats.org/api/packages/colabmda/recent")
+              pypi_30d = int(recent.get("data", {}).get("last_month", 0))
+          except urllib.error.HTTPError as exc:
+              if exc.code != 404:
+                  raise
+
+          clones_14d = "n/a"
+          views_14d = "n/a"
+          try:
+              c = fetch_json(f"https://api.github.com/repos/{repo}/traffic/clones", traffic_token)
+              v = fetch_json(f"https://api.github.com/repos/{repo}/traffic/views", traffic_token)
+              clones_14d = f"{c.get('count', 0)} ({c.get('uniques', 0)} unique)"
+              views_14d = f"{v.get('count', 0)} ({v.get('uniques', 0)} unique)"
+          except urllib.error.HTTPError:
+              pass
+
+          payload = {
+              "date": today,
+              "pypi_total": pypi_total,
+              "pypi_30d": pypi_30d,
+              "gh_downloads": gh_downloads,
+              "stars": stars,
+              "forks": forks,
+              "clones_14d": clones_14d,
+              "views_14d": views_14d,
+          }
+          Path("/tmp/colabmda_stats.json").write_text(json.dumps(payload, indent=2) + "\n")
+          print(json.dumps(payload, indent=2))
+          PY
+
+      - name: Update HISTORY.md on stats branch
+        run: |
+          set -euo pipefail
+          WORK=$(mktemp -d)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin stats >/dev/null 2>&1; then
+            git fetch origin stats:stats
+            git worktree add "$WORK" stats
+          else
+            git worktree add --detach "$WORK"
+            git -C "$WORK" checkout --orphan stats
+            git -C "$WORK" rm -rf . >/dev/null 2>&1 || true
+          fi
+
+          WORK_DIR="$WORK" python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          work = Path(os.environ["WORK_DIR"])
+          s = json.loads(Path("/tmp/colabmda_stats.json").read_text())
+          history = work / "HISTORY.md"
+
+          header = (
+              "# ColabMDA Download & Traffic History\n\n"
+              "Tracking started **2026-12-11** (`v0.4.2` PyPI launch; repository created **2023-04-08**).\n"
+              "Baseline 14-day GitHub traffic recorded on 2026-12-11: **301 clones (181 unique)**, **169 views (24 unique)**.\n\n"
+              "| Date (UTC) | PyPI Total (no mirrors) | PyPI Last 30d | GitHub Release Downloads | Stars | Forks | 14d Clones | 14d Views |\n"
+              "| :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- |\n"
+          )
+
+          row = (
+              f"| {s['date']} | {s['pypi_total']} | {s['pypi_30d']} | "
+              f"{s['gh_downloads']} | {s['stars']} | {s['forks']} | "
+              f"{s['clones_14d']} | {s['views_14d']} |"
+          )
+
+          existing_rows = []
+          if history.exists():
+              for line in history.read_text().splitlines():
+                  if line.startswith("| 20") and not line.startswith(f"| {s['date']} |"):
+                      existing_rows.append(line)
+
+          existing_rows.append(row)
+          existing_rows.sort()
+          history.write_text(header + "\n".join(existing_rows) + "\n")
+          PY
+
+          git -C "$WORK" add HISTORY.md
+          if ! git -C "$WORK" diff --cached --quiet; then
+            git -C "$WORK" commit -m "chore(stats): archive weekly download snapshot"
+            git -C "$WORK" push origin stats
+          else
+            echo "No changes to push."
+          fi

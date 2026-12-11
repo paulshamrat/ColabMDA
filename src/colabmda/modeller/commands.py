@@ -14,7 +14,7 @@ def _run(argv: list[str]):
         raise SystemExit(
             "ERROR: bundled modeller6.py not found.\n"
             "This indicates an incomplete install. Reinstall with:\n"
-            "  pip install -e .\n"
+            "  pip install -U colabmda\n"
         )
     cmd = [_py(), str(script)] + argv
     print("\n[RUN]", " ".join(cmd), "\n")

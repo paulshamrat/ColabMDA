@@ -319,7 +319,7 @@ def _run(script: Path, argv: list[str], cwd: str | None = None):
             "ERROR: expected bundled script not found:\n"
             f"  {script}\n"
             "This indicates an incomplete install. Reinstall with:\n"
-            "  pip install -e .\n"
+            "  pip install -U colabmda\n"
         )
     cmd = [_py(), str(script)] + argv
     print("\n[RUN]", " ".join(cmd), "\n")

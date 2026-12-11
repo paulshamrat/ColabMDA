@@ -100,12 +100,16 @@ Retrieve verified compact reports and review plots before ending a pilot session
 ## Documentation
 
 Preserve the README's existing section order, protocol and timestep/frame/storage
-calculations. Use simple, direct, concise language. Keep all seven badges directly
-below the title, followed by Colab interruption recovery and the starting path.
-Platform/dependency details belong in Platform Setup, architecture in section 2,
-and one compact command reference near the end.
+calculations. Use simple, direct, concise language. Keep the release, PyPI,
+download, DOI, CI, license and repository badges directly below the title,
+followed by Colab interruption recovery and the starting path. Keep `## Citation`
+and the bottom downloads/visitors/statistics footer synchronized across
+`README.md` and every tutorial in `docs/tutorials/colab/`, with usage metrics
+recorded in `docs/statistics.md`.
 
-Shared scientific guides live in docs/tutorials/colab/ (trpcage_apo.md, kras_apo.md, cdkl5_apo.md, cdkl5_atpmg.md). Use terminal commands for Colab; do not recreate notebook
+Shared scientific guides live in `docs/tutorials/colab/` (`trpcage_apo.md`,
+`kras_apo.md`, `kras_apo_colab.md`, `cdkl5_apo.md`, `cdkl5_atpmg.md`,
+`cdkl5_atpmg_mlip.md`). Use terminal commands for Colab; do not recreate notebook
 instructions or a separate documentation site. Check local links, shell blocks
 and CLI arguments after guide changes. Keep account-specific deployment records
 in the private execution project. Record unreleased changes without announcing
