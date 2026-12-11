@@ -9,12 +9,38 @@ description = "Colab-friendly modelling + MD workflows (Modeller + OpenMM)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
-authors = [{name="Shamrat Kumar Paul"}]
+authors = [{name = "Shamrat Kumar Paul"}]
+keywords = [
+  "molecular-dynamics",
+  "openmm",
+  "modeller",
+  "google-colab",
+  "structural-biology",
+  "biophysics",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+  "Topic :: Scientific/Engineering :: Chemistry",
+  "Topic :: Scientific/Engineering :: Physics",
+]
 
 dependencies = [
   "numpy",
   "biopython",
 ]
+
+[project.urls]
+Homepage = "https://github.com/paulshamrat/ColabMDA"
+Repository = "https://github.com/paulshamrat/ColabMDA"
+Issues = "https://github.com/paulshamrat/ColabMDA/issues"
+Changelog = "https://github.com/paulshamrat/ColabMDA/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 analysis = [

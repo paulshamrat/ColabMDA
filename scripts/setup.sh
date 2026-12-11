@@ -254,6 +254,10 @@ echo "[STEP 5/6] Installing ColabMDA (${TAG})..."
 
 if [[ -n "${COLABMDA_SOURCE:-}" ]]; then
   python -m pip install -e "$COLABMDA_SOURCE"
+elif [[ "${TAG}" == "latest" && -z "${COLABMDA_GIT_INSTALL:-}" && "${INSTALL_REF}" == "main" ]]; then
+  python -m pip install --upgrade colabmda || python -m pip install --upgrade "git+https://github.com/${REPO}.git@${INSTALL_REF}"
+elif [[ "${TAG}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ && -z "${COLABMDA_GIT_INSTALL:-}" ]]; then
+  python -m pip install --upgrade "colabmda==${TAG#v}" || python -m pip install --upgrade "git+https://github.com/${REPO}.git@${INSTALL_REF}"
 else
   python -m pip install --upgrade "git+https://github.com/${REPO}.git@${INSTALL_REF}"
 fi
