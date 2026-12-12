@@ -182,7 +182,18 @@ python -m pip install --upgrade pip
 # ------------------------------------------------------------------------------
 # 4. MODELLER, PyMOL, and Google Colab CLI Setup
 # ------------------------------------------------------------------------------
-if [[ "${WITH_MODELLER}" != "1" && -n "${KEY_MODELLER:-}" ]]; then
+is_placeholder_modeller_key() {
+  case "${1:-}" in
+    ""|YOUR_MODELLER_KEY|YOUR_LICENSE_KEY|YOUR_KEY|"<YOUR_MODELLER_KEY>"|"<YOUR_LICENSE_KEY>")
+      return 0
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
+if [[ "${WITH_MODELLER}" != "1" && ( -n "${KEY_MODELLER:-}" || -n "${MODELLER_LICENSE:-}" ) ]]; then
   WITH_MODELLER="1"
 fi
 
@@ -194,10 +205,26 @@ if [[ "${WITH_MODELLER}" == "1" ]]; then
   if [[ -z "${KEY_MODELLER:-}" && -n "${MODELLER_LICENSE:-}" ]]; then
     export KEY_MODELLER="${MODELLER_LICENSE}"
   fi
-  if [[ -z "${KEY_MODELLER:-}" && -t 0 ]]; then
-    read -r -s -p "Enter MODELLER license key (KEY_MODELLER): " KEY_MODELLER
-    printf '\n'
-    export KEY_MODELLER
+  HAD_PLACEHOLDER_KEY=0
+  if [[ -n "${KEY_MODELLER:-}" ]] && is_placeholder_modeller_key "${KEY_MODELLER}"; then
+    echo "[WARN] Placeholder MODELLER key '${KEY_MODELLER}' detected; ignoring placeholder."
+    unset KEY_MODELLER
+    HAD_PLACEHOLDER_KEY=1
+  fi
+  if [[ -z "${KEY_MODELLER:-}" ]]; then
+    if [[ -t 0 ]]; then
+      read -r -s -p "Enter MODELLER license key (KEY_MODELLER): " KEY_MODELLER
+      printf '\n'
+      export KEY_MODELLER
+    elif [[ "${HAD_PLACEHOLDER_KEY}" == "1" && -t 1 && -r /dev/tty && -w /dev/tty ]]; then
+      read -r -s -p "Enter MODELLER license key (KEY_MODELLER): " KEY_MODELLER </dev/tty
+      printf '\n' >/dev/tty
+      export KEY_MODELLER
+    fi
+  fi
+  if [[ -n "${KEY_MODELLER:-}" ]] && is_placeholder_modeller_key "${KEY_MODELLER}"; then
+    echo "[WARN] Placeholder MODELLER key '${KEY_MODELLER}' ignored."
+    unset KEY_MODELLER
   fi
   if [[ -z "${KEY_MODELLER:-}" ]]; then
     echo "[WARN] MODELLER installed but KEY_MODELLER not set."
@@ -231,7 +258,12 @@ for cfg in prefix.glob("lib/modeller-*/modlib/modeller/config.py"):
     private_write(cfg, text)
 print("[INFO] Private MODELLER environment and license files configured.")
 PY_LICENSE
-    echo "[INFO] KEY_MODELLER successfully configured."
+    if python -c "import modeller" >/dev/null 2>&1; then
+      echo "[INFO] KEY_MODELLER verified and configured."
+    else
+      echo "[WARN] KEY_MODELLER was written, but Modeller rejected the license key."
+      echo "[WARN] Verify your academic license key at: https://salilab.org/modeller/"
+    fi
   fi
 else
   echo "[STEP 4/6] Skipping MODELLER (pass WITH_MODELLER=1 to enable)."
@@ -274,7 +306,7 @@ if [[ "${IS_COLAB}" == "1" ]]; then
   mkdir -p "${ENV_PREFIX}/etc/conda/activate.d"
   cat > "${ENV_PREFIX}/etc/conda/activate.d/colab_prompt.sh" <<'EOF'
 if [[ -n "${PS1:-}" ]]; then
-  PS1="${CONDA_PROMPT_MODIFIER:-}\W\$ "
+  PS1="${CONDA_PROMPT_MODIFIER:-}"'\W\$ '
 fi
 EOF
 
@@ -328,6 +360,9 @@ fi
 
 if python -c "import modeller" >/dev/null 2>&1; then
   echo "[HEALTH] MODELLER: OK"
+elif [[ "${WITH_MODELLER}" == "1" ]]; then
+  echo "[WARN] MODELLER health check failed (missing or invalid KEY_MODELLER)."
+  echo "[WARN] Obtain a free academic key at: https://salilab.org/modeller/"
 fi
 
 if python -c "import pymol" >/dev/null 2>&1; then

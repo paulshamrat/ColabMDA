@@ -77,6 +77,23 @@ def test_colab_prompt_hook_shortens_long_drive_paths_only_when_interactive(
         "(cmda) trpcage-example# ",
     }
 
+    # Raw PS1 retains literal \$ so root shells render '#' and users render '$'.
+    raw_ps1 = subprocess.run(
+        [
+            bash,
+            "-c",
+            'PS1="(cmda) \\w# "; CONDA_PROMPT_MODIFIER="(cmda) "; '
+            'source "$1"; printf "%s" "$PS1"',
+            "bash",
+            str(hook),
+        ],
+        cwd=project,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert raw_ps1.stdout == r"(cmda) \W\$ "
+
     # Non-interactive shell: PS1 must remain unset.
     noninteractive = subprocess.run(
         [
@@ -93,3 +110,49 @@ def test_colab_prompt_hook_shortens_long_drive_paths_only_when_interactive(
         check=True,
     )
     assert noninteractive.stdout == "UNSET"
+
+
+def test_setup_rejects_modeller_placeholder_keys_and_checks_health():
+    script = (ROOT / "scripts/setup.sh").read_text()
+    fn = (
+        "is_placeholder_modeller_key() {\n"
+        + script.split("is_placeholder_modeller_key() {\n", 1)[1].split("\n}\n", 1)[0]
+        + "\n}\n"
+    )
+    bash = shutil.which("bash")
+    assert bash is not None
+
+    for placeholder in (
+        "",
+        "YOUR_MODELLER_KEY",
+        "YOUR_LICENSE_KEY",
+        "YOUR_KEY",
+        "<YOUR_MODELLER_KEY>",
+        "<YOUR_LICENSE_KEY>",
+    ):
+        res = subprocess.run(
+            [bash, "-c", fn + 'is_placeholder_modeller_key "$1"', "bash", placeholder],
+            capture_output=True,
+            text=True,
+        )
+        assert res.returncode == 0, f"Expected placeholder match for {placeholder!r}"
+
+    real_like = subprocess.run(
+        [bash, "-c", fn + 'is_placeholder_modeller_key "$1"', "bash", "FAKE_TEST_KEY"],
+        capture_output=True,
+        text=True,
+    )
+    assert real_like.returncode == 1
+    assert "[WARN] MODELLER health check failed" in script
+    assert "[WARN] KEY_MODELLER was written, but Modeller rejected" in script
+
+
+def test_colab_setup_cli_rejects_placeholder_modeller_key(monkeypatch):
+    from colabmda.remote import colab
+
+    monkeypatch.setenv("KEY_MODELLER", "YOUR_MODELLER_KEY")
+    monkeypatch.delenv("MODELLER_LICENSE", raising=False)
+    monkeypatch.setattr(colab.sys.stdin, "isatty", lambda: False)
+
+    with pytest.raises(ValueError, match="MODELLER requires KEY_MODELLER"):
+        colab.colab_manager_cli(["setup", "--modeller", "-s", "test"])

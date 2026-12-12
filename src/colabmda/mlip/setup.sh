@@ -97,7 +97,7 @@ EOF
 if [[ -d "/content" ]]; then
   cat > "${CONDA_PREFIX}/etc/conda/activate.d/colab_prompt.sh" <<'EOF'
 if [[ -n "${PS1:-}" ]]; then
-  PS1="${CONDA_PROMPT_MODIFIER:-}\W\$ "
+  PS1="${CONDA_PROMPT_MODIFIER:-}"'\W\$ '
 fi
 EOF
 fi

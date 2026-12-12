@@ -592,11 +592,20 @@ def colab_manager_cli(argv: list[str] | None = None) -> int:
                 "yes",
             }
         key = None
+        placeholders = {
+            "YOUR_MODELLER_KEY",
+            "YOUR_LICENSE_KEY",
+            "YOUR_KEY",
+            "<YOUR_MODELLER_KEY>",
+            "<YOUR_LICENSE_KEY>",
+        }
         if use_modeller:
             key = os.environ.get("KEY_MODELLER") or os.environ.get("MODELLER_LICENSE")
+            if key in placeholders:
+                key = None
             if not key and sys.stdin.isatty():
                 key = getpass.getpass("Enter MODELLER license key: ")
-            if not key:
+            if not key or key in placeholders:
                 raise ValueError("MODELLER requires KEY_MODELLER or an interactive key prompt")
         try:
             if key:
