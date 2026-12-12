@@ -94,6 +94,14 @@ fi
 unset _MLIP_OLD_LD_LIBRARY_PATH
 EOF
 
+if [[ -d "/content" ]]; then
+  cat > "${CONDA_PREFIX}/etc/conda/activate.d/colab_prompt.sh" <<'EOF'
+if [[ -n "${PS1:-}" ]]; then
+  PS1="${CONDA_PROMPT_MODIFIER:-}\W\$ "
+fi
+EOF
+fi
+
 # shellcheck disable=SC1091
 source "${CONDA_PREFIX}/etc/conda/activate.d/mlip_env.sh"
 
