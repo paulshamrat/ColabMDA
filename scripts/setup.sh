@@ -268,8 +268,16 @@ if [[ -w "/usr/local/bin" ]]; then
   ln -sf "${MINIFORGE_DIR}/envs/${ENV_NAME}/bin/colabmda" /usr/local/bin/colabmda 2>/dev/null || true
 fi
 
-# Auto-activate in ~/.bashrc on Google Colab so cloud subshells have cmda immediately available
+# Auto-activate in ~/.bashrc and set compact prompt (\W) on Google Colab
 if [[ "${IS_COLAB}" == "1" ]]; then
+  ENV_PREFIX="${CONDA_PREFIX:-${MINIFORGE_DIR}/envs/${ENV_NAME}}"
+  mkdir -p "${ENV_PREFIX}/etc/conda/activate.d"
+  cat > "${ENV_PREFIX}/etc/conda/activate.d/colab_prompt.sh" <<'EOF'
+if [[ -n "${PS1:-}" ]]; then
+  PS1="${CONDA_PROMPT_MODIFIER:-}\W\$ "
+fi
+EOF
+
   if ! grep -q "conda activate ${ENV_NAME}" "${HOME}/.bashrc" 2>/dev/null; then
     {
       echo ""

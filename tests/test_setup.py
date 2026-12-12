@@ -33,3 +33,63 @@ def test_setup_reports_missing_tools_before_changing_environment(tmp_path, missi
     assert "[STEP" not in result.stdout
     assert not prefix.exists()
     assert not (tmp_path / ".bashrc").exists()
+
+
+@pytest.mark.parametrize(
+    "rel_path,guard",
+    [
+        ("scripts/setup.sh", 'if [[ "${IS_COLAB}" == "1" ]]; then'),
+        ("src/colabmda/mlip/setup.sh", 'if [[ -d "/content" ]]; then'),
+    ],
+)
+def test_colab_prompt_hook_shortens_long_drive_paths_only_when_interactive(
+    tmp_path, rel_path, guard
+):
+    script = (ROOT / rel_path).read_text()
+    assert guard in script
+    marker = "colab_prompt.sh\" <<'EOF'\n"
+    hook_body = script.split(marker, 1)[1].split("\nEOF", 1)[0]
+
+    hook = tmp_path / "colab_prompt.sh"
+    hook.write_text(hook_body + "\n")
+    project = tmp_path / "content/drive/MyDrive/research/projects/trpcage-example"
+    project.mkdir(parents=True)
+    bash = shutil.which("bash")
+    assert bash is not None
+
+    # Interactive shell: full path collapses to folder basename (\W).
+    interactive = subprocess.run(
+        [
+            bash,
+            "-c",
+            'PS1="(cmda) \\w# "; CONDA_PROMPT_MODIFIER="(cmda) "; '
+            'source "$1"; printf "%s" "${PS1@P}"',
+            "bash",
+            str(hook),
+        ],
+        cwd=project,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert interactive.stdout in {
+        "(cmda) trpcage-example$ ",
+        "(cmda) trpcage-example# ",
+    }
+
+    # Non-interactive shell: PS1 must remain unset.
+    noninteractive = subprocess.run(
+        [
+            bash,
+            "-c",
+            'unset PS1; CONDA_PROMPT_MODIFIER="(cmda) "; '
+            'source "$1"; printf "%s" "${PS1-UNSET}"',
+            "bash",
+            str(hook),
+        ],
+        cwd=project,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert noninteractive.stdout == "UNSET"
