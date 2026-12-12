@@ -6,3 +6,4 @@ Baseline 14-day GitHub traffic recorded on 2026-12-11: **301 clones (181 unique)
 | Date (UTC) | Total Downloads | PyPI Total | PyPI 30d | Conda Total | GitHub Releases | Stars | Forks | 14d Clones | 14d Views |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- | :--- |
 | 2026-12-11 | 19 | 0 | 0 | 0 | 19 | 26 | 6 | n/a | n/a |
+| 2026-12-12 | 108 | 89 | 89 | 0 | 19 | 26 | 6 | n/a | n/a |
