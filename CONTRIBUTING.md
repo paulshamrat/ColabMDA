@@ -1,6 +1,6 @@
 # Contributing to ColabMDA
 
-The [README](README.md) is the complete user guide. Scientific walkthroughs are available in [`docs/tutorials/colab/`](docs/tutorials/colab/) (Trp-Cage Quickstart, KRAS Apo, CDKL5 Apo, and CDKL5 Holo).
+The [README](README.md) is the complete user guide. Scientific walkthroughs are available in [`docs/tutorials/`](docs/tutorials/).
 
 ## Development
 
@@ -104,12 +104,12 @@ calculations. Use simple, direct, concise language. Keep the release, PyPI,
 download, DOI, CI, license and repository badges directly below the title,
 followed by Colab interruption recovery and the starting path. Keep `## Citation`
 and the bottom downloads/visitors/statistics footer synchronized across
-`README.md` and every tutorial in `docs/tutorials/colab/`, with usage metrics
+`README.md` and every tutorial in `docs/tutorials/`, with usage metrics
 recorded in `docs/statistics.md`.
 
-Shared scientific guides live in `docs/tutorials/colab/` (`trpcage_apo.md`,
-`kras_apo.md`, `kras_apo_colab.md`, `cdkl5_apo.md`, `cdkl5_atpmg.md`,
-`cdkl5_atpmg_mlip.md`). Use terminal commands for Colab; do not recreate notebook
+Shared scientific guides live in `docs/tutorials/` (`kras_apo_colab.md`,
+`kras_apo_local_colab.md`, `cdkl5_atpmg_mlmm.md`, `cdkl5_atpmg_local_colab.md`,
+`cdkl5_apo_local_colab.md`, `trpcage_apo_colab.md`). Use terminal commands for Colab; do not recreate notebook
 instructions or a separate documentation site. Check local links, shell blocks
 and CLI arguments after guide changes. Keep account-specific deployment records
 in the private execution project. Record unreleased changes without announcing

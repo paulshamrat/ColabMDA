@@ -21,18 +21,16 @@ pip install -U colabmda
 ```
 
 These tutorials guide you from protein structure preparation to molecular dynamics
-simulation and analysis. Start with Trp-cage for a quick test, or use KRAS to compare
-the WT and G12D variants. Each tutorial includes installation and Google login
+simulation and analysis. Each tutorial includes installation and Google login
 instructions. Developer setup and support are in [CONTRIBUTING.md](CONTRIBUTING.md);
 AI and coding-agent references are in [llms.txt](llms.txt) and
 [skills/colabmda/SKILL.md](skills/colabmda/SKILL.md).
 
-| # | Tutorial | Preparation | Simulation | Purpose |
-| :---: | :--- | :--- | :--- | :--- |
-| 01 | [Trp-cage apo](docs/tutorials/colab/trpcage_apo.md) | Colab | Colab | Quick test |
-| 02 | [KRAS apo](docs/tutorials/colab/kras_apo_colab.md) | Colab | Colab | Cloud workflow |
-| 03 | [KRAS apo](docs/tutorials/colab/kras_apo.md) | Local | Colab | Local preparation, cloud simulation |
-| 04 | [CDKL5 ATP-Mg Hybrid ML/MM](docs/tutorials/colab/cdkl5_atpmg_mlip.md) | Local / Colab | Colab / GPU | MACE-Polar active-site neural potential |
+| # | Tutorial | Workflow | Platform |
+| :---: | :--- | :--- | :--- |
+| 01 | [Protein in Water](docs/tutorials/kras_apo_colab.md) | Protein structure fetching, WT and mutant modeling, MD simulation, and comparative trajectory analysis | Google Colab |
+| 02 | [Protein in Water](docs/tutorials/kras_apo_local_colab.md) | Protein structure fetching and WT and mutant modeling locally, followed by MD simulation on Colab GPUs | Local + Google Colab |
+| 03 | [Protein–Ligand Hybrid ML/MM](docs/tutorials/cdkl5_atpmg_mlmm.md) | Hybrid ML/MM simulation in explicit water using MACE-Polar for the active-site region and classical MM for the remaining system | Google Colab / Local GPU |
 
 ## 2. Workflow overview
 

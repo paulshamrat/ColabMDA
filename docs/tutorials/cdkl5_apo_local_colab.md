@@ -1,8 +1,6 @@
-# CDKL5 Holo State (ATP + 1 Mg²⁺): Complete Step-by-Step Walkthrough
+# CDKL5 Apo State: Complete Step-by-Step Walkthrough
 
-This tutorial provides the complete, end-to-end simulation workflow for **Track 2: Holo Dynamics**, simulating the catalytically competent active-site complex of human cyclin-dependent kinase-like 5 (**CDKL5**, UniProt **O76039**, PDB **4BGQ**, residues **1–303**) bound to adenosine triphosphate (**ATP**) and a coordinating divalent magnesium ion ($\text{Mg}^{2+}$).
-
-To assemble this complex with crystallographic accuracy, ColabMDA transfers cofactor coordinates from a high-resolution homologous kinase donor structure (**CDK2**, PDB **8FP5** at 1.45 Å resolution) onto your modeled CDKL5 structures, parameterizes the active site using quantum-derived nucleotide force fields, and executes unrestrained molecular dynamics across triplicates.
+This tutorial provides the complete, end-to-end simulation workflow for the **Apo state** (unliganded protein in water) using human cyclin-dependent kinase-like 5 (**CDKL5**, UniProt **O76039**, PDB **4BGQ** Chain A, residues **1–303**) with Wild-Type (WT) and the disease-associated mutant **L119R** as the comparative pair.
 
 ---
 
@@ -11,7 +9,7 @@ the end of this tutorial. Paths are relative to the project root unless stated o
 
 ---
 
-## 💻 Phase 1: Local Holo Assembly & Structure Preparation (Local Machine)
+## 💻 Phase 1: Local Modeling & Structure Preparation (Local Machine)
 *Execute this phase on your local laptop or workstation CPU. No GPU is required.*
 
 ### 1.0. Local Machine Setup (One-Time)
@@ -31,9 +29,6 @@ conda activate cmda
 
 # 4. Log in to Google Colab (one-time browser login):
 colab sessions
-
-# 5. Navigate to project directory:
-cd ~/research/projects/cmda-example
 ```
 
 Run the activation commands in every new terminal or SSH session. The installer
@@ -52,184 +47,193 @@ When `colab sessions` prints an authorization URL:
 > **Modeller Key:** Free for academic research ([register here](https://salilab.org/modeller/registration.html)). Enter it when prompted, or run:
 > `KEY_MODELLER="YOUR_KEY" bash -c "$(curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh)"`
 
-### 1.1. Structural Assembly: Homologous Cofactor Transfer from CDK2 (8FP5)
-
-ColabMDA transfers cofactor coordinates from human CDK2 (PDB **8FP5**, resolved at 1.45 Å with ATP and $\text{Mg}^{2+}$ bound in a catalytically competent Michaelis pose) onto your modeled CDKL5 structures.
-
-The tool performs a structural superposition of conserved catalytic core residues (residues 30–220, covering the glycine-rich P-loop, the catalytic Lys42/Glu60 pair, and the DFG motif), transfers the cofactors, and performs fixed-backbone local sidechain relaxation to relieve any steric clashes:
+### 1.1. Project Workspace
+Create and navigate to your project directory:
 
 ```bash
-# 1. Assemble Holo Wild-Type from CDK2 donor (PDB 8FP5) with pocket sidechain relaxation
-cmda assemble --state atpmg --variant WT --template 8FP5 --relax-sidechains
+mkdir -p ~/research/projects/cmda-example
+cd ~/research/projects/cmda-example
+```
+
+### 1.2. Structural Fetching & Biological UniProt Mapping
+The `cmda fetch` command downloads experimental PDB coordinates, maps canonical UniProt residue numbering, and detects unresolved loop coordinates for subsequent modeling:
+
+```bash
+# Fetch CDKL5 kinase domain (residues 1–303)
+cmda fetch --state apo --pdb-id 4BGQ --uniprot-id O76039 --range 1 303
+
+# (Optional) Visually inspect the cleaned template in local PyMOL:
+pymol data/apo/structure/O76039_4BGQ/raw/template.pdb
 ```
 
 <details>
 <summary><b>View stage directory tree</b></summary>
 
 ```text
-data/atpmg/structure/O76039_4BGQ/
-├── donors/
-│   └── 8FP5/
-│       └── 8fp5.cif                                 # Cofactor donor archive; PDB fallback is possible
-└── variants/
-    └── WT/
-        ├── WT.pdb                                   # Assembled protein, ATP and Mg
-        └── complex.pdb                              # Copy of the assembled complex
+data/apo/structure/O76039_4BGQ/
+└── raw/
+    ├── 4bgq.cif                                     # Experimental archive; PDB fallback is possible
+    ├── template.pdb                                 # Cleaned template coordinates
+    └── uniprot.fasta                                # Sequence used for modeling
 ```
 
-Stage log: `logs/atpmg/structure/O76039_4BGQ/variants/WT/assembly.log`.
+Stage log: `logs/apo/structure/O76039_4BGQ/structure.log`.
 
 </details>
-
-<details open>
-<summary><b>📄 Expected Terminal Output: Catalytic Superposition & Relaxation</b></summary>
-
-```text
-==============================================================================
- ColabMDA Holo Structural Assembly & Catalytic Alignment
-==============================================================================
- Target Receptor:     CDKL5 WT (data/apo/structure/O76039_4BGQ/variants/WT/WT.pdb)
- Cofactor Donor:      CDK2 (PDB 8FP5 Chain A, Resolution: 1.45 Å)
- Core Alignment:      Residues 30–220 superposed (191 Cα pairs)
- Alignment RMSD:      0.684 Å across catalytic core
- Cofactors Transferred: ATP (Residue 401, 43 atoms, Net Charge: -4)
-                       MG  (Residue 402,  1 atom,  Net Charge: +2)
- Initial Clashes:     3 sidechain steric overlaps detected (Met86, Leu137, Phe157)
- Pocket Relaxation:   Fixed-backbone local gradient minimization (500 steps)
- Final Clashes:       0 steric overlaps (min interatomic distance: 2.38 Å)
- Catalytic Gate:      ✓ Mg²⁺–O(β,γ) coordination distance: 2.04 Å (Target: 1.9–2.1 Å)
-                      ✓ Lys42(Nζ)–O(α) distance: 2.82 Å (Salt bridge formed)
-                      ✓ Asp156(Oδ)–Mg²⁺ distance: 2.08 Å (Octahedral sphere)
- Outputs Saved:       data/atpmg/structure/O76039_4BGQ/variants/WT/WT.pdb
-                      data/atpmg/structure/O76039_4BGQ/donors/8FP5/8fp5.cif
-==============================================================================
-```
-</details>
-
-#### PyMOL Active-Site Inspection & Catalytic Coordination Gate
-
-Visually inspect the assembled active site in PyMOL before moving to solvation:
-
-```bash
-pymol data/atpmg/structure/O76039_4BGQ/variants/WT/WT.pdb
-```
-
-In the PyMOL command line, highlight the catalytic pocket:
-```text
-select atpmg_pocket, resn ATP or resn MG or (resi 30-220 and within 5.0 of (resn ATP or resn MG))
-show sticks, atpmg_pocket
-zoom atpmg_pocket
-```
-
-> [!TIP]
-> **Active-Site Coordination Verification Checklist:**
-> 1. **Adenine Hinge Anchor:** The adenine ring must insert into the hydrophobic cleft between the N- and C-lobes (near CDKL5 hinge residues Glu81–Leu83).
-> 2. **Magnesium Chelation:** Divalent $\text{Mg}^{2+}$ must coordinate oxygens of the $\beta$- and $\gamma$-phosphate groups with distances between **1.9 Å and 2.1 Å**.
-> 3. **Catalytic Asp156 (DFG Motif):** Carboxylate oxygens of Asp156 must orient toward the $\text{Mg}^{2+}$ ion for octahedral sphere coordination.
-> 4. **Catalytic Salt Bridge (Lys42):** The $\epsilon$-amino group of Lys42 must form a hydrogen bond / salt bridge with oxygen atoms of the $\alpha$- and $\beta$-phosphates.
-
-Once verified, assemble the disease-associated mutant (**L119R**) onto the exact same cofactor pose:
-
-```bash
-# 2. Assemble Holo Mutant (L119R) from the verified donor pose
-cmda assemble --state atpmg --variant L119R --template 8FP5 --relax-sidechains
-```
 
 <details>
-<summary><b>View mutant assembly directory tree</b></summary>
+<summary>🔍 <b>Click to view example structural verification banner</b></summary>
 
 ```text
-data/atpmg/structure/O76039_4BGQ/variants/L119R/
-├── L119R.pdb                                        # Assembled mutant, ATP and Mg
-└── complex.pdb                                      # Copy of the assembled complex
+==============================================================================
+ ColabMDA Structural Mapping & Verification
+==============================================================================
+ UniProt Target:   O76039 (Residues 1–303, Total Length: 960 AA)
+ Template PDB:     4BGQ (Chain A, Method: X-RAY DIFFRACTION, Resolution: 2.00 Å)
+ Coordinate Gate:  276/303 observed residues resolved (91.1% coordinate density)
+ Missing Loops:    27 missing residues identified across 4 loop segment(s):
+                   - Loop 1: Res 1–8 (8 residues)
+                   - Loop 2: Res 46–52 (7 residues)
+                   - Loop 3: Res 163–173 (11 residues)
+                   - Loop 4: Res 303–303 (1 residues)
+ Template Check:   ✓ All 276 observed residues match Canonical UniProt WT
+ Outputs Saved:    data/apo/structure/O76039_4BGQ/
+==============================================================================
 ```
-
-Stage log: `logs/atpmg/structure/O76039_4BGQ/variants/L119R/assembly.log`.
 
 </details>
 
 ---
 
-### 1.2. Force Field Parameterization & Amber `tleap` Solvation
-
-Kinase catalytic complexes require specialized nucleotide and divalent ion force fields. Standard generic GAFF parameters often cause artificial distortion or premature dissociation of triphosphate groups.
-
-ColabMDA applies a dedicated biophysical force field matrix:
-
-| Component | Force Field Model | Parameters / Citation | Biophysical Rationale |
-| :--- | :--- | :--- | :--- |
-| **Protein** | Amber ff14SB | Maier et al. (*JCTC* 2015) | Validated benchmark for kinase backbones & sidechains |
-| **Solvent** | OPC (4-site) | Izadi et al. (*JPCB* 2014) | Accurate liquid density, bulk dielectric constant, and water structure |
-| **Divalent $\text{Mg}^{2+}$** | Li–Merz 12–6 (OPC set) | Li, Roberts, Chakravorty, Merz (*JCTC* 2013) | Prevents artificial over-coordination and matches OPC solvation free energy |
-| **Counterions ($\text{Na}^+, \text{Cl}^-$)** | Li–Merz 12–6 (OPC set) | Li & Merz (*Chem. Rev.* 2014) | Water-matched neutralizing counterions |
-| **Nucleotide (ATP)** | Quantum RESP (ATP-B3) | Hu et al. (*J. Chem. Inf. Model.* 2024) | High-level B3LYP quantum-derived RESP charges preserving triphosphate geometry |
-| **Ribose Dihedrals** | ParmEd CMAP Correction | Darden et al. | Refines dihedral energy surface to prevent artificial sugar ring puckering |
-
-#### Holo Electrostatics & Net Charge Breakdown
-
-Understanding system electrostatics is vital for evaluating parameterization integrity:
-* **Protein Net Charge:** CDKL5 kinase domain (residues 1–303) at pH 7.4 has a net charge of **$-4$** (24 Asp, 21 Glu, 18 Lys, 23 Arg, with neutral Cys/Tyr and monoprotonated His).
-* **Nucleotide (ATP) Net Charge:** Fully deprotonated triphosphate tail contributes **$-4$**.
-* **Divalent Magnesium ($\text{Mg}^{2+}$):** Contributes **$+2$**.
-* **Total Holo Complex Charge:** $-4 + (-4) + (+2) = \mathbf{-6}$.
-* **System Neutralization:** To neutralize the complex and establish $150\text{ mM}$ physiological ionic strength, `tleap` adds **$44\text{ Na}^+$** and **$38\text{ Cl}^-$** ions ($44 - 38 = +6$).
-
-Prepare the solvated systems locally:
+### 1.3. Homology Modeling & Point Mutations (Modeller)
+Model the complete Wild-Type coordinates, closing all 27 missing loop residues, then introduce point mutations on the verified WT backbone:
 
 ```bash
-# 1. Parameterize and solvate Wild-Type Holo system
-cmda prep --state atpmg --variant WT
+# 1. Build full Wild-Type model (UniProt canonical, fills all 27 missing loop residues)
+cmda model --state apo --variant WT
 
-# 2. Parameterize and solvate Mutant Holo system
-cmda prep --state atpmg --variant L119R
+# 2. Visually inspect the modeled WT structure in PyMOL:
+pymol data/apo/structure/O76039_4BGQ/variants/WT/WT.pdb
+
+# 3. Build Point Mutant (L119R) on the verified WT backbone
+cmda model --state apo --variant L119R
+
+# 4. Compare WT and Mutant (L119R) side-by-side in PyMOL:
+pymol data/apo/structure/O76039_4BGQ/variants/WT/WT.pdb data/apo/structure/O76039_4BGQ/variants/L119R/L119R.pdb
 ```
 
 <details>
 <summary><b>View stage directory tree</b></summary>
 
 ```text
-data/atpmg/simulation/
+data/apo/structure/O76039_4BGQ/variants/
+├── WT/
+│   └── WT.pdb                                       # Coordinates passed to preparation
+└── L119R/
+    └── L119R.pdb                                    # Coordinates passed to preparation
+```
+
+Stage logs: `logs/apo/structure/O76039_4BGQ/variants/WT/model.log`, `logs/apo/structure/O76039_4BGQ/variants/L119R/model.log`.
+
+</details>
+
+> [!TIP]
+> **PyMOL Model Verification Checks**:
+> * **Loop Closure Check**: In `WT.pdb`, confirm that residues 163–173 (activation loop) and 46–52 are modeled continuously as an unbroken cartoon ribbon.
+> * **Mutation Rotamer Check**: In the WT vs. L119R comparison, enter `zoom resi 119` and `show sticks, resi 119` in PyMOL. Verify that Arg119 is oriented outward into solvent without steric clashes with neighboring helices.
+
+*What happens behind the scenes:*
+* **Engineered Template Mutations**: If crystallographers introduced mutations into the PDB template, `cmda fetch` detects them, and Modeller automatically reverts them to canonical UniProt WT during `cmda model WT`.
+* **`cmda model WT`**: Invokes Modeller to build full coordinates for residues 1–303, closing missing loops and preserving author residue numbering.
+* **`cmda model L119R`**: Introduces the point mutation onto the verified WT template and optimizes local sidechain rotamers.
+
+---
+
+### 1.4. Structure Preparation & Solvation (`tleap` + PROPKA at pH 7.4)
+Prepare the solvated systems locally using CPU-bound AmberTools. By default, ColabMDA neutralizes system charge with counterions only:
+
+```bash
+# Solvate with OPC water, neutralize net charge, assign AMBER titratable protonation states
+cmda prep --state apo --variant WT
+cmda prep --state apo --variant L119R
+
+# Visually inspect the solvated systems in PyMOL (WT and Mutant):
+pymol data/apo/simulation/WT/prep/solvated.pdb
+pymol data/apo/simulation/L119R/prep/solvated.pdb
+
+# Optional: Add 150 mM physiological saline if specifically desired:
+# cmda prep --state apo --variant WT --salt 0.15
+```
+
+<details>
+<summary><b>View stage directory tree</b></summary>
+
+```text
+data/apo/simulation/
 ├── WT/
 │   └── prep/
 │       ├── model.pdb                                # Prepared solute coordinates
-│       ├── solvated.pdb                             # Protein, water and ions; includes ATP/Mg
+│       ├── solvated.pdb                             # Protein, water and ions
 │       ├── system.prmtop                            # Amber topology passed to equilibration
 │       └── system.inpcrd                            # Amber coordinates passed to equilibration
 └── L119R/
     └── prep/
         ├── model.pdb                                # Prepared solute coordinates
-        ├── solvated.pdb                             # Protein, water and ions; includes ATP/Mg
+        ├── solvated.pdb                             # Protein, water and ions
         ├── system.prmtop                            # Amber topology passed to equilibration
         └── system.inpcrd                            # Amber coordinates passed to equilibration
 ```
 
-Stage logs: `logs/atpmg/simulation/WT/prep/prep.log`, `logs/atpmg/simulation/L119R/prep/prep.log`.
+Stage logs: `logs/apo/simulation/WT/prep/prep.log`, `logs/apo/simulation/L119R/prep/prep.log`.
 
 </details>
 
-#### Atomic Breakdown: Solvated CDKL5 Holo Complex (WT)
+> [!TIP]
+> **PyMOL Solvation & Neutrality Check**:
+> Open `solvated.pdb` in PyMOL to verify box dimensions and ion distribution:
+> * **Water Box Buffer**: Verify the water box provides at least ~14 Å clearance around the protein edges.
+> * **Counterions**: Run `select ions, resn CL- or resn NA+` followed by `show spheres, ions` to ensure neutralizing counterions are solvated in bulk water without steric overlaps.
 
-| Metric | Value | Biophysical Description |
+#### In-Context Reference: Explicit AMBER Protonation States (PROPKA 3 at pH 7.4)
+Accurate protonation states are critical for biophysical fidelity. ColabMDA natively integrates **PDBFixer**, **PDB2PQR**, and **PROPKA 3** during `cmda prep` to evaluate 3D electrostatic microenvironments and assign explicit AMBER titratable residue forms:
+
+| Residue Type | Code | Physical Description & Protonation Criteria |
 | :--- | :--- | :--- |
-| **Total Atoms** | **45,862** | Full solvated orthogonal simulation box |
-| **Protein Atoms** | 4,792 | CDKL5 residues 1–303 (all loops closed) |
-| **ATP Ligand Atoms** | 43 | Adenosine triphosphate |
-| **Magnesium Ions** | 1 | Coordinated $\text{Mg}^{2+}$ cation |
-| **Water Molecules** | 13,648 | Rigid 4-site OPC waters ($13,648 \times 3 = 40,944$ atoms) |
-| **Neutralizing / Salt Ions** | 44 $\text{Na}^+$, 38 $\text{Cl}^-$ | $150\text{ mM}$ physiological ionic strength |
-| **Box Dimensions** | $83.2 \times 75.1 \times 89.0\text{ Å}$ | Minimum $14\text{ Å}$ solvent buffer to periodic boundaries |
-| **Net System Charge** | **0.000** | Fully neutralized |
+| **Histidine** | `HID` | Neutral Histidine protonated exclusively at $\text{N}_\delta$. |
+| | `HIE` | Neutral Histidine protonated exclusively at $\text{N}_\epsilon$ (most common neutral form). |
+| | `HIP` | Doubly protonated, positively charged Histidine (both nitrogens protonated, $pK_a > 7.4$). |
+| **Acidic** | `ASP` / `GLU` | Negatively charged carboxylate forms (standard physiological state). |
+| | `ASH` / `GLH` | Neutral protonated carboxylic acid forms (assigned when local microenvironment $pK_a > 7.4$). |
+| **Basic** | `LYS` / `ARG` | Positively charged forms (standard physiological state). |
+| | `LYN` | Neutral deprotonated Lysine (assigned when buried in hydrophobic core with $pK_a < 7.4$). |
+| **Cysteine** | `CYS` | Free neutral thiol form. |
+| | `CYX` | Disulfide-bridged Cysteine form. |
 
-Visually confirm the solvated water boxes in PyMOL (WT and Mutant):
+*Audit Manifest:* Every assignment is permanently recorded.
+
+---
+
+### 1.5. Visual Quality Assurance in Local PyMOL
+Verify coordinates and the solvated water box interactively before uploading:
+
 ```bash
-pymol data/atpmg/simulation/WT/prep/solvated.pdb
-pymol data/atpmg/simulation/L119R/prep/solvated.pdb
+# 1. Inspect modeled coordinates (WT and Mutant):
+cmda view --state apo --variant WT
+cmda view --state apo --variant L119R
+
+# 2. Compare WT and Mutant side-by-side in PyMOL:
+pymol data/apo/structure/O76039_4BGQ/variants/WT/WT.pdb data/apo/structure/O76039_4BGQ/variants/L119R/L119R.pdb
+
+# 3. Inspect the fully solvated systems (water box + neutralizing counterions):
+pymol data/apo/simulation/WT/prep/solvated.pdb
+pymol data/apo/simulation/L119R/prep/solvated.pdb
 ```
+*Visual Check:* Confirm loop 163–173 is closed smoothly, Arg119 points into solvent with zero steric clashes, and the OPC water box has adequate padding (~14 Å).
 
 ---
 
 ## 🚀 Phase 2: Launch Colab GPU & Stream Data to Drive
-*Now that your Holo models and solvated Amber parameters are built and verified locally, launch your Colab GPU instance and stream the coordinates to Google Drive.*
+*Now that your models and solvated Amber parameters are built and verified locally, launch your Colab GPU instance and stream the coordinates to Google Drive.*
 
 In your local terminal:
 
@@ -249,7 +253,7 @@ cmda push -s cmda
 
 ```text
 /content/drive/MyDrive/research/projects/cmda-example/
-└── data/atpmg/
+└── data/apo/
     ├── structure/                                   # Transferred structural inputs and models
     └── simulation/                                  # Transferred prepared systems
 ```
@@ -258,7 +262,7 @@ cmda push -s cmda
 
 > [!TIP]
 > **Data Destination on Google Drive:**
-> * **Google Drive Filesystem Path:** `/content/drive/MyDrive/research/projects/cmda-example/data/atpmg/`
+> * **Google Drive Filesystem Path:** `/content/drive/MyDrive/research/projects/cmda-example/data/`
 > * **Mechanism:** `cmda push` packages your local `data/` folder, streams it to your active Colab VM (`-s cmda`), and extracts it directly into your mounted Google Drive project directory.
 
 ---
@@ -287,38 +291,29 @@ cd /content/drive/MyDrive/research/projects/cmda-example
 ---
 
 ### 3.2. Stage & Run 24-Stage Equilibration
-
-In holo complexes, thermalization must restrain the nucleotide and divalent magnesium ion alongside the protein backbone to prevent active-site disruption before the solvent box reaches target density.
-
-ColabMDA executes a **24-stage progressive equilibration ladder**:
-
-| Stages | Purpose | Restraint Schedule ($k_{\text{bb}}$, $k_{\text{ATP}}$, $k_{\text{Mg}}$) | Ensemble | Duration & Targets |
-| :--- | :--- | :--- | :--- | :--- |
-| **1–6** | Energy Minimization & Initial Heating | $10.0\text{ kcal/mol}\cdot\text{Å}^2$ on Backbone, ATP, and $\text{Mg}^{2+}$ | NVT (Langevin) | 5,000 steps EM; heat 0 K $\rightarrow$ 100 K |
-| **7–12** | Intermediate Thermalization | Lowered to $5.0\text{ kcal/mol}\cdot\text{Å}^2$ on active site | NVT | 100 K $\rightarrow$ 250 K (25 ps per stage) |
-| **13–18** | Target Temperature & Density Matching | Lowered to $2.5\text{ kcal/mol}\cdot\text{Å}^2$ | NPT (1 bar Monte Carlo) | Reach 300 K; density converges toward $1.00\text{ g/cm}^3$ |
-| **19–21** | Solvent Relaxation & Gradual Release | Lowered to $1.0\text{ kcal/mol}\cdot\text{Å}^2$ | NPT (300 K, 1 bar) | Solvent molecules fully organize in pocket |
-| **22–24** | Unrestrained Final Relaxation | **$0.0\text{ kcal/mol}\cdot\text{Å}^2$** (Fully unrestrained) | NPT (300 K, 1 bar) | 100 ps unrestrained MD; ready for production |
+Stage the simulation directories and execute the 24-stage progressive heating and restraint release ladder (EM, NVT heating, NPT density relaxation) on CUDA GPU:
 
 ```bash
-# 1. Stage directories and run full 24-stage equilibration for WT (includes QC gating)
-cmda stage --state atpmg --variant WT
-cmda sim eq --state atpmg --variant WT
+# 1. Initialize simulation directories
+cmda stage --state apo --variant WT
+cmda stage --state apo --variant L119R
 
-# 2. Stage directories and run full 24-stage equilibration for L119R (includes QC gating)
-cmda stage --state atpmg --variant L119R
-cmda sim eq --state atpmg --variant L119R
+# 2. Run full 24-stage equilibration for WT (automatically executes EM -> NVT -> NPT -> QC)
+cmda sim eq --state apo --variant WT
+
+# 3. Run full 24-stage equilibration for L119R (automatically executes EM -> NVT -> NPT -> QC)
+cmda sim eq --state apo --variant L119R
 
 # (Optional) Re-run standalone QC gating without re-simulating:
-# cmda sim qc --state atpmg --variant WT
-# cmda sim qc --state atpmg --variant L119R
+# cmda sim qc --state apo --variant WT
+# cmda sim qc --state apo --variant L119R
 ```
 
 <details>
 <summary><b>View stage directory tree</b></summary>
 
 ```text
-data/atpmg/
+data/apo/
 ├── simulation/
 │   ├── WT/
 │   │   └── eq/
@@ -381,7 +376,7 @@ cmda pull -s cmda --stage eq
 <summary><b>View transferred directory tree</b></summary>
 
 ```text
-data/atpmg/
+data/apo/
 ├── simulation/                                      # Retrieved simulation deliverables
 └── analysis/                                        # Retrieved equilibration QC
 ```
@@ -395,32 +390,31 @@ data/atpmg/
 
 #### 2. Verify Status in 1 Second (Terminal)
 ```bash
-cat data/atpmg/analysis/WT/eq/tables/qc.txt
-cat data/atpmg/analysis/L119R/eq/tables/qc.txt
+cat data/apo/analysis/WT/eq/tables/qc.txt
+cat data/apo/analysis/L119R/eq/tables/qc.txt
 ```
 *Expected Output:* `Status: PASSED`, `Cα RMSD: ~0.83 Å` (Confirms temperature $\approx 300\text{ K}$, density $\approx 1.01\text{ g/mL}$, fold intact).
 
 #### 3. Glance at 6-Panel QC Plot in 5 Seconds
 Open the unified 7-inch publication plot in any image viewer:
-* `data/atpmg/analysis/WT/eq/figures/qc.png`
-* `data/atpmg/analysis/L119R/eq/figures/qc.png`
+* `data/apo/analysis/WT/eq/figures/qc.png`
+* `data/apo/analysis/L119R/eq/figures/qc.png`
 
 *Expected Visual:*
 * **Panels A–D (Thermodynamics):** Temperature is flat at **$300\text{ K}$**; density is flat at **$\sim 1.01\text{ g/mL}$**; potential energy and volume are stable.
 * **Panel E (Per-Residue C$\alpha$ Drift):** Core secondary structures stay flat at **$< 0.5\text{ \AA}$**; loop peaks remain below threshold ($< 1.2\text{ \AA}$).
 * **Panel F (3D Backbone Alignment):** Solid cyan equilibrated fold matches semi-transparent salmon starting model ($\text{C}_\alpha\text{ RMSD} < 1.5\text{ \AA}$).
 
-#### 4. Quick 3D Fold & Active Site Check in PyMOL in 30 Seconds
+#### 4. Quick 3D Fold Check in PyMOL in 30 Seconds
 Launch PyMOL with both starting and equilibrated coordinates:
 ```bash
-pymol data/atpmg/simulation/WT/prep/model.pdb data/atpmg/simulation/WT/eq/eq.pdb
+pymol data/apo/simulation/WT/prep/model.pdb data/apo/simulation/WT/eq/eq.pdb
 ```
 In the PyMOL right panel:
 1. Next to **`(all)`**: Click **`H`** (Hide) $\to$ **`waters`**, then **`S`** (Show) $\to$ **`as`** $\to$ **`cartoon`**
-2. Next to **`(all)`**: Click **`S`** (Show) $\to$ **`organic`** $\to$ **`sticks`** (ATP), then **`S`** (Show) $\to$ **`spheres`** ($\text{Mg}^{2+}$)
-3. Next to **`eq`**: Click **`A`** (Action) $\to$ **`align`** $\to$ **`to molecule`** $\to$ choose **`model`**
+2. Next to **`eq`**: Click **`A`** (Action) $\to$ **`align`** $\to$ **`to molecule`** $\to$ choose **`model`**
 
-*Expected Visual:* Cyan kinase backbone (`eq`) overlays closely onto starting model (`model`). ATP and $\text{Mg}^{2+}$ remain stably bound in the catalytic cleft without displacement ($\text{C}_\alpha\text{ RMSD} < 1.5\text{ \AA}$). Repeat for L119R.
+*Expected Visual:* Cyan equilibrated backbone (`eq`) overlays closely onto starting model (`model`). No unfolded helices or broken loops ($\text{C}_\alpha\text{ RMSD} < 1.5\text{ \AA}$). Repeat for L119R.
 
 <details>
 <summary><b>🔍 Advanced PyMOL GUI Inspection (Periodic Box & Ions)</b></summary>
@@ -439,7 +433,7 @@ align eq, model_
 # 2. Display the periodic unit cell boundary box wireframe
 show cell
 
-# 3. Display counter-ions and cofactors/ligands (ATP + Mg2+)
+# 3. Display counter-ions and cofactors/ligands (if present)
 show spheres, (resn NA,CL,MG)
 show sticks, (organic or resn ATP)
 ```
@@ -456,26 +450,25 @@ show sticks, (organic or resn ATP)
 ---
 
 ### 3.3. Production MD Across Triplicates (`md/{r1, r2, r3}`)
-
-Independent replicates fork from the relaxed `eq/` state using unique random velocity seeds, ensuring true statistical independence across triplicates:
+Replicas fork from `eq/` with distinct random velocity seeds into `md/`:
 
 ```bash
-# Wild-Type Holo Triplicates (100 ns production runs)
-cmda sim md --state atpmg --variant WT --replica r1 --total-ns 100
-cmda sim md --state atpmg --variant WT --replica r2 --total-ns 100
-cmda sim md --state atpmg --variant WT --replica r3 --total-ns 100
+# Wild-Type Triplicates (100 ns production runs)
+cmda sim md --state apo --variant WT --replica r1 --total-ns 100
+cmda sim md --state apo --variant WT --replica r2 --total-ns 100
+cmda sim md --state apo --variant WT --replica r3 --total-ns 100
 
-# Mutant Holo Triplicates (100 ns production runs)
-cmda sim md --state atpmg --variant L119R --replica r1 --total-ns 100
-cmda sim md --state atpmg --variant L119R --replica r2 --total-ns 100
-cmda sim md --state atpmg --variant L119R --replica r3 --total-ns 100
+# Mutant Triplicates (100 ns production runs)
+cmda sim md --state apo --variant L119R --replica r1 --total-ns 100
+cmda sim md --state apo --variant L119R --replica r2 --total-ns 100
+cmda sim md --state apo --variant L119R --replica r3 --total-ns 100
 ```
 
 <details>
 <summary><b>View stage directory tree</b></summary>
 
 ```text
-data/atpmg/simulation/
+data/apo/simulation/
 ├── WT/
 │   └── md/
 │       └── r1/
@@ -516,7 +509,7 @@ Production dynamics uses standard biophysical integration parameters optimized f
 | **Chunk Partitioning** | **$1\text{ ns}$ ($500,000\text{ steps}$)** | Simulations are partitioned into $1\text{ ns}$ self-contained chunks ($100\text{ frames}$ per chunk file). |
 | **Checkpoint Cadence** | **Every $1\text{ ns}$** | Serializes binary state checkpoint `prod.chk` to Google Drive at the end of each chunk. |
 | **Total Frames Generated** | **$10,000\text{ frames}$** | $\frac{100,000\text{ ps}}{10\text{ ps}} = 10,000\text{ frames}$ per $100\text{ ns}$ replica. |
-| **Storage Footprint** | **~5.5 GB $\to$ ~580 MB** | Raw solvated chunks total ~5.5 GB; stripped holo trajectories (`cmda merge`) reduce this by >90% to ~580 MB. |
+| **Storage Footprint** | **~3.6 GB $\to$ <200 MB** | Raw solvated chunks total ~3.6 GB; stripped trajectories (`cmda merge`) reduce this by >90% to <200 MB. |
 
 > [!NOTE]
 > **Customizing Frame & Checkpoint Frequency**
@@ -525,53 +518,16 @@ Production dynamics uses standard biophysical integration parameters optimized f
 > To change how often frames or chunks are saved, pass `--traj-interval` and/or `--checkpoint-ps` (both in picoseconds):
 > ```bash
 > # Example: save frames/logs every 50 ps (2,000 frames over 100 ns) with 1 ns chunks
-> cmda sim md --state atpmg --variant WT --replica r1 --total-ns 100 --traj-interval 50 --checkpoint-ps 1000
+> cmda sim md --state apo --variant WT --replica r1 --total-ns 100 --traj-interval 50 --checkpoint-ps 1000
 >
 > # Example: save higher-resolution frames every 2 ps with 500 ps chunks
-> cmda sim md --state atpmg --variant WT --replica r1 --total-ns 100 --traj-interval 2 --checkpoint-ps 500
+> cmda sim md --state apo --variant WT --replica r1 --total-ns 100 --traj-interval 2 --checkpoint-ps 500
 > ```
 > Keep `--checkpoint-ps` a clean multiple of `--traj-interval`, and reuse the same `--traj-interval` and `--checkpoint-ps` values if you resume an interrupted run.
 
 #### Downstream Handover
 
-> **Downstream Handover:** These 100 raw 1-ns chunk files are handed over to the merge stage (`cmda merge`), which joins them, eliminates periodic boundary condition (PBC) box jumps, and strips bulk water into `merge/stripped.dcd` (preserving CDKL5 + ATP + Mg²⁺) for active-site and conformational analysis.
-
-| Strategy | Trajectory Contents | Saving Frequency | Frames per 100 ns | Size per Replica |
-| :--- | :--- | :--- | :--- | :--- |
-| **Unoptimized Raw** | Full System (Water + Ions, 45,862 atoms) | 1 ps (100,000 frames) | 100,000 | **~55.0 GB** |
-| **Standard Raw** | Full System (Water + Ions, 45,862 atoms) | 10 ps (10,000 frames) | 10,000 | **~5.5 GB** |
-| **ColabMDA Stripped Holo** | **Protein + ATP + $\text{Mg}^{2+}$ (4,836 atoms)** | **10 ps (10,000 frames)** | **10,000** | **~580 MB (90% savings)** |
-
-*Result:* An entire 3-replica triplicate study (WT + L119R = 6 trajectories) requires **under 3.5 GB of Google Drive storage**, fitting comfortably within free 15 GB tiers!
-
----
-
-### 3.4. Continuous Monitoring & Timeout Recovery Runbook
-
-Monitor simulation progress from your local workstation:
-
-```bash
-cmda status --state atpmg --variant WT --replica r1
-```
-
-<details>
-<summary>🔍 <b>Click to view example Holo status report</b></summary>
-
-```text
-[STATUS]
-  Workdir          : data/atpmg/simulation/WT/md/r1
-  Chunks (DCD/log) : 100 / 100
-  Topology File    : solvated.pdb
-                     └─ 45862 atoms, 13952 residues
-                     └─ (303 protein, 1 ATP, 1 MG, 13648 water, 82 ions)
-  Trajectory File  : stripped.dcd (10000 frames)
-  Log File         : md.log (10000 frames)
-  Frames (from logs): 10000
-  Sim time (ps/ns) : 100000.00 ps / 100.0000 ns (from chunk names)
-  Resume-ready     : YES (needs prod.chk, system.xml, solvated.pdb)
-```
-
-</details>
+> **Downstream Handover:** These 100 raw 1-ns chunk files are handed over to the merge stage (`cmda merge`), which joins them, eliminates periodic boundary condition (PBC) box jumps, and strips solvent to produce `merge/stripped.dcd` for statistical analysis.
 
 #### 💡 How to Resume After a Google Colab Timeout
 Production MD writes periodic checkpoints (`prod.chk`) directly to Google Drive. If your session expires:
@@ -582,86 +538,67 @@ Production MD writes periodic checkpoints (`prod.chk`) directly to Google Drive.
    colab drivemount --session cmda
    colab ssh -s cmda
    ```
-2. Re-run the exact same production command:
+2. In the Colab terminal, re-activate the environment:
    ```bash
+   [ ! -d "/root/miniforge3/envs/cmda" ] && curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh | bash
+   source /root/miniforge3/etc/profile.d/conda.sh
+   conda activate cmda
    cd /content/drive/MyDrive/research/projects/cmda-example
-   cmda sim md --state atpmg --variant WT --replica r1 --total-ns 100
    ```
-   *ColabMDA detects the existing `prod.chk` checkpoint on Google Drive and resumes from the last saved checkpoint.*
+3. Re-run the exact same `cmda sim md` command:
+   ```bash
+   cmda sim md --state apo --variant WT --replica r1 --total-ns 100
+   ```
+   *ColabMDA detects the existing `prod.chk` checkpoint on Google Drive and resumes dynamics from the last saved timestep.*
 
-#### Python Trajectory & Catalytic Coordination Health Check
-
-To quickly verify trajectory health and check that $\text{Mg}^{2+}$ remained chelated to ATP during a chunk, run this snippet inside the Colab terminal:
-
-```python
-import MDAnalysis as mda
-from MDAnalysis.analysis.distances import distance_array
-
-# Load topology and trajectory chunk
-u = mda.Universe("data/atpmg/simulation/WT/prep/system.prmtop",
-                 "data/atpmg/simulation/WT/md/r1/chunks/0001.dcd")
-print(f"Loaded {len(u.trajectory)} frames successfully.")
-
-# Select magnesium and phosphate oxygens
-mg = u.select_atoms("resname MG and name MG")
-beta_gamma_oxygens = u.select_atoms("resname ATP and name O1B O2B O1G O2G O3G")
-
-# Calculate minimum distance in final frame
-u.trajectory[-1]
-coord_dist = distance_array(mg.positions, beta_gamma_oxygens.positions).min()
-print(f"Final Frame Mg²⁺–phosphate distance: {coord_dist:.2f} Å (Expected: 1.9–2.2 Å)")
-assert 1.8 <= coord_dist <= 2.4, "ALERT: Magnesium drifted from ATP triphosphate chain!"
-```
-
----
-
-## 📥 Phase 4: Retrieve Results, Trajectory Concatenation & Publication Figures (Local Workstation)
-*When simulations finish, pull the analysis tables, logs, and publication figures back to your laptop in seconds.*
-
-### 4.1. Retrieve Results in ONE Command
-
-In your local terminal:
+#### Trajectory Integrity Auditing (`cmda status`)
+To verify chunk continuity, frame counts, and resume readiness before or after merging:
 ```bash
-# Pull analysis results, figures, and logs in seconds:
-cmda pull -s cmda
-
-# To also pull post-processed stripped trajectories for PyMOL inspection:
-# cmda pull -s cmda --traj
-
-# (Optional: to pull full raw simulation chunks as well):
-# cmda pull -s cmda --all
+cmda status --state apo --variant WT --replica r1
 ```
 
 <details>
-<summary><b>View transferred directory tree</b></summary>
+<summary>🔍 <b>Click to view example status report</b></summary>
 
 ```text
-data/atpmg/
-├── simulation/                                      # Retrieved simulation deliverables
-└── analysis/                                        # Retrieved QC, numerical tables and figures
+[STATUS]
+  Workdir          : data/apo/simulation/WT/md/r1
+  Chunks (DCD/log) : 100 / 100
+  Topology File    : solvated.pdb
+                     └─ 27273 atoms, 8388 residues
+                     └─ (169 protein, 8170 water, 49 ions)
+  Trajectory File  : stripped.dcd (10000 frames)
+  Log File         : md.log (10000 frames)
+  Frames (from logs): 10000
+  Sim time (ps/ns) : 100000.00 ps / 100.0000 ns (from chunk names)
+  Resume-ready     : YES (needs prod.chk, system.xml, solvated.pdb)
 ```
 
 </details>
 
+Alternatively, query frame counts directly in Python with MDAnalysis:
+```bash
+python3 -c "import MDAnalysis as mda; u = mda.Universe('data/apo/simulation/WT/md/r1/merge/stripped.prmtop', 'data/apo/simulation/WT/md/r1/merge/stripped.dcd'); print('Frames:', len(u.trajectory))"
+```
+
 ---
 
-### 4.2. Multi-Segment Trajectory Concatenation & Autoimaging
-
-Concatenate chunked production trajectories and center the catalytic complex:
+### 3.4. Merge Trajectories & Autoimage PBC
+Merge raw 1-ns chunked trajectories into a single continuous file, re-center the protein in the periodic unit cell (`autoimage`), and strip bulk solvent:
 
 ```bash
-# Merge WT Holo trajectories
-cmda merge --state atpmg --variant WT
+# Merge Wild-Type replicas
+cmda merge --state apo --variant WT
 
-# Merge Mutant Holo trajectories
-cmda merge --state atpmg --variant L119R
+# Merge Mutant replicas
+cmda merge --state apo --variant L119R
 ```
 
 <details>
 <summary><b>View stage directory tree</b></summary>
 
 ```text
-data/atpmg/simulation/
+data/apo/simulation/
 ├── WT/
 │   └── md/
 │       └── r1/
@@ -682,47 +619,27 @@ data/atpmg/simulation/
                 └── stripped.prmtop                  # Matching stripped topology (~4,800 atoms)
 ```
 
-Stage logs: `logs/atpmg/simulation/WT/md/r1/merge.log`, `logs/atpmg/simulation/L119R/md/r1/merge.log`.
+Stage logs: `logs/apo/simulation/WT/md/r1/merge.log`, `logs/apo/simulation/L119R/md/r1/merge.log`.
 Pass `--ca` to `cmda merge` only if you also want optional `calpha.dcd` and `calpha.prmtop`.
 
 </details>
 
 ---
 
-### 4.3. ⚠️ CRITICAL: Holo Trajectory vs. Topology Pairing Safety Rule
-
-> [!WARNING]
-> ### Do Not Pair Holo Trajectories with Water Topologies or Apo Topologies!
-> During `cmda merge --state atpmg`, ColabMDA strips bulk water and counterions but **strictly preserves the catalytic complex: Protein + ATP + $\text{Mg}^{2+}$**.
->
-> 1. **Stripped Atom Count:** The resulting trajectory `merge/stripped.dcd` contains atoms for **CDKL5 (4,792 atoms) + ATP (43 atoms) + $\text{Mg}^{2+}$ (1 atom) = 4,836 atoms**.
-> 2. **Correct Topology Pairing:** Always pair `merge/stripped.dcd` with:
->    ```text
->    data/atpmg/simulation/WT/md/r1/merge/stripped.prmtop
->    ```
-> 3. **Common Fatal Errors:**
->    * **Crash A:** Pairing `merge/stripped.dcd` with `system.prmtop` (which contains ~45,000 atoms including water) will cause MDAnalysis/VMD/PyMOL to throw:
->      `ValueError: Topology and trajectory atom counts do not match (4836 vs 45862)`.
->    * **Crash B:** Pairing `merge/stripped.dcd` with Apo's `stripped.prmtop` (which contains only 4,792 protein atoms and lacks ATP/Mg) will cause:
->      `ValueError: Topology and trajectory atom counts do not match (4836 vs 4792)`.
-
----
-
-### 4.4. Automated Triplicate Comparative Analysis & Biophysical Interpretation Guide
-
-Generate publication-grade comparative figures evaluating how the disease mutation affects active-site stability:
+### 3.5. Trajectory Analysis & Direct Overlay Comparison
+Run biophysical trajectory analysis and generate publication-ready comparative overlay plots (WT vs. Mutant):
 
 ```bash
-# 1. Generate single-variant analysis tables
-cmda analyze --state atpmg --variant WT
-cmda analyze --state atpmg --variant L119R
+# 1. Single-variant analysis (RMSD, Radius of Gyration, RMSF)
+cmda analyze --state apo --variant WT
+cmda analyze --state apo --variant L119R
 ```
 
 <details>
 <summary><b>View stage directory tree</b></summary>
 
 ```text
-data/atpmg/analysis/
+data/apo/analysis/
 ├── WT/
 │   └── md/
 │       ├── r1/
@@ -752,20 +669,20 @@ data/atpmg/analysis/
         └── avg/ (figures/, tables/)
 ```
 
-Stage logs: `logs/atpmg/analysis/WT/md/r1/analysis.log`, `logs/atpmg/analysis/L119R/md/r1/analysis.log`.
+Stage logs: `logs/apo/analysis/WT/md/r1/analysis.log`, `logs/apo/analysis/L119R/md/r1/analysis.log`.
 
 </details>
 
 ```bash
-# 2. Generate publication-grade comparative overlay plots (Mean ± SD)
-cmda compare --state atpmg --variants WT,L119R
+# 2. Direct comparative overlay (WT vs L119R with Mean ± SD band)
+cmda compare --state apo --variants WT,L119R
 ```
 
 <details>
 <summary><b>View stage directory tree</b></summary>
 
 ```text
-data/atpmg/analysis/compare/
+data/apo/analysis/compare/
 ├── figures/
 │   ├── rmsd.png                                     # Variant RMSD comparison
 │   ├── rg.png                                       # Variant compactness comparison
@@ -777,36 +694,68 @@ data/atpmg/analysis/compare/
 
 </details>
 
-This generates publication-ready 300 DPI figures under `data/atpmg/analysis/compare/`:
+Outputs saved under `data/apo/analysis/compare/`:
 * `tables/summary.txt` (Executive summary table with Mean ± SD for RMSD, Rg, Temp)
-* `figures/rmsd.png` (Backbone and ligand stability time-series overlay)
-* `figures/rg.png` (Radius of Gyration domain closure comparison)
-* `figures/rmsf.png` (Per-residue fluctuation profiles highlighting P-loop stiffening)
-
-#### How to Interpret the Comparative Figures:
-
-1. **Backbone & Ligand RMSD Profiles (`rmsd.png`):**
-   * **Active Site Fidelity:** Assesses whether ATP remains firmly bound within the catalytic pocket. A stable Holo complex displays a plateaued ligand RMSD ($< 1.8\text{ Å}$ relative to the initial superposed pose).
-   * **Comparative Drift:** If the L119R mutant destabilizes the binding cleft, the ligand RMSD will exhibit increased drift or large standard-deviation fluctuations.
-
-2. **Radius of Gyration Compaction (`rg.png`):**
-   * **Domain Closure:** Protein kinases undergo a characteristic conformational transition where the N-lobe and C-lobe rotate toward each other to clamp over the nucleotide. In Holo simulations, the average $R_g$ is typically **$0.3–0.5\text{ Å}$ lower** than in Apo simulations, confirming stable catalytic domain closure.
-
-3. **Per-Residue Dynamic Flexibility (`rmsf.png`):**
-   * **P-Loop Stiffening:** In Apo simulations, the glycine-rich P-loop (residues 18–26) is highly flexible ($\text{RMSF} \sim 2.0–2.8\text{ Å}$). In Holo simulations, coordination with the triphosphate tail dampens these fluctuations ($\text{RMSF} \sim 0.8–1.2\text{ Å}$).
-   * **Activation Loop & $\alpha\text{C}$-Helix:** Identifies whether the mutation alters dynamics in the activation segment (residues 163–180) or weakens the conserved salt bridge between Lys42 and Glu60.
+* `figures/rmsd.png` (300 DPI comparative time-series with Mean ± SD band)
+* `figures/rg.png` (Radius of Gyration compactness comparison)
+* `figures/rmsf.png` (Residue-by-residue fluctuation profiles highlighting loop flexibility)
 
 ---
 
-### 4.5. 3D Trajectory Viewing & Pocket-Focused Snapshot Grids in PyMOL
+## 📥 Phase 4: Retrieve Results in ONE Command & PyMOL Visualization
+*Switch back to your local workstation terminal.*
+
+### 4.1. Pull Analyzed Data from Cloud
+Download all analyzed figures, summary tables, and reports:
+
+```bash
+cmda pull -s cmda
+
+# To also pull post-processed stripped trajectories for PyMOL inspection:
+# cmda pull -s cmda --traj
+```
+
+<details>
+<summary><b>View transferred directory tree</b></summary>
+
+```text
+data/apo/
+├── simulation/                                      # Retrieved simulation deliverables
+└── analysis/                                        # Retrieved QC, numerical tables and figures
+```
+
+</details>
+
+> [!TIP]
+> **What `cmda pull` Does Automatically:**
+> 1. Packages analysis CSVs, logs, summary manifests, and 300 DPI PNG plots from Google Drive.
+> 2. Excludes heavy raw trajectory files (`chunks/*.dcd`, `.chk`) by default so the download finishes in seconds. Pass `--traj` to include stripped trajectories (`merge/stripped.dcd`), or `--all` for full raw simulation chunks.
+> 3. Extracts everything non-destructively into your local `data/` folder.
+> 4. Cleans up temporary cloud archives.
+
+### 4.2. In-Context Reference: Topology Pairing Guidelines
+
+When visualizing or analyzing trajectories, the reference topology file used must match the coordinates in the trajectory file:
+
+| Trajectory File | Description | Matching Topology File | Atom Count | Intended Usage |
+| :--- | :--- | :--- | :--- | :--- |
+| `chunks/0001.dcd` | Raw chunked coordinates | `prep/solvated.pdb` or `system.prmtop` | ~27,000 atoms | Raw simulation checkpointing & resume. |
+| `merge/stripped.dcd` | Merged, PBC autoimaged, water-stripped | `merge/stripped.prmtop` | ~2,600 atoms | Standard biophysical analysis (`cmda analyze`, `cmda compare`). |
+| `merge/calpha.dcd` | Optional C$_\alpha$ backbone (`cmda merge --ca`) | `merge/calpha.prmtop` | ~300 atoms | Rapid PCA and essential dynamics. |
+
+> [!WARNING]
+> **Critical PyMOL Topology Warning:**
+> If you load `merge/stripped.dcd` (~2,600 atoms) with `solvated.pdb` (~27,000 atoms) in PyMOL or MDAnalysis, the software will crash with a **fatal atom mismatch error**. Always pair stripped trajectories with `merge/stripped.prmtop`.
+
+### 4.3. Visualizing Trajectories in Local PyMOL
 
 Run these commands in the project directory on a computer with desktop PyMOL.
 For a Colab run, first download the processed trajectories using `cmda pull --traj`.
 Open one variant at a time; close its PyMOL window before running the next command.
 
 ```bash
-cmda view --state atpmg --variant WT --replica r1 --frame all
-cmda view --state atpmg --variant L119R --replica r1 --frame all
+cmda view --state apo --variant WT --replica r1 --frame all
+cmda view --state apo --variant L119R --replica r1 --frame all
 ```
 
 PyMOL opens and starts playing all saved trajectory frames. Use its playback
@@ -826,8 +775,8 @@ After the command has generated the viewing files, these commands can also be
 entered in PyMOL from the project directory:
 
 ```pml
-load data/atpmg/analysis/WT/md/r1/view/view.pdb, protein
-load_traj data/atpmg/simulation/WT/md/r1/merge/stripped.dcd, protein, state=1
+load data/apo/analysis/WT/md/r1/view/view.pdb, protein
+load_traj data/apo/simulation/WT/md/r1/merge/stripped.dcd, protein, state=1
 hide everything
 show cartoon, protein
 mplay
@@ -839,17 +788,6 @@ salt. The processed `merge/stripped.dcd` matches `merge/stripped.prmtop` and the
 
 </details>
 
-#### Optional snapshot image
-
-To save a comparison of the first and last frames instead of playing a movie:
-
-```bash
-cmda snapshots --state atpmg --variant WT,L119R --replica r1 --frames 1,last --resi 119
-```
-
-This writes a PNG image in the analysis figures folder and its provenance log
-in the matching folder under `logs/`. Each variant forms one row; the first and last frames form two columns.
-
 <details>
 <summary><b>Existing runs with older filenames</b></summary>
 
@@ -857,7 +795,7 @@ After production has finished, rename existing processed files without rerunning
 or rewriting the trajectories:
 
 ```bash
-cmda merge --state atpmg --variant WT --replica r1 --rename-files
+cmda merge --state apo --variant WT --replica r1 --rename-files
 ```
 
 Then move legacy completion records and visual provenance into `logs/`:
@@ -882,13 +820,12 @@ readable when working with historical runs.
 The tree covers the workflow outputs; MODELLER and preparation tools may also
 leave auxiliary files in their owning folders. Raw archives may use `.pdb`
 instead of `.cif` when the archive fallback is used. The `r2`, `r3` and
-`aggregate` entries apply after all three replicas have been run and analyzed. The prerequisite
-apo models remain under `data/apo/` as described in the apo tutorial.
+`aggregate` entries apply after all three replicas have been run and analyzed.
 
 ```text
 ~/research/projects/cmda-example/
 ├── data/
-│   └── atpmg/
+│   └── apo/
 │       ├── structure/
 │       │   └── O76039_4BGQ/
 │       │       ├── raw/
@@ -928,7 +865,7 @@ apo models remain under `data/apo/` as described in the apo tutorial.
 │       │   │       │   │   └── 0001.log             # Matching committed thermodynamic log
 │       │   │       │   └── merge/
 │       │   │       │       ├── stripped.dcd         # Autoimaged trajectory without bulk solvent
-│       │   │       │       └── stripped.prmtop      # Matching stripped topology (~4,843 atoms (protein + ATP/Mg))
+│       │   │       │       └── stripped.prmtop      # Matching stripped topology (~4,800 atoms)
 │       │   │       ├── r2/ (chunks/, merge/)
 │       │   │       └── r3/ (chunks/, merge/)
 │       │   └── L119R/
@@ -999,7 +936,7 @@ apo models remain under `data/apo/` as described in the apo tutorial.
 │                   ├── summary.txt                  # Comparison statistics
 │                   └── summary.csv                  # Tabular comparison series
 └── logs/                                            # Execution logs mirror the data folders
-    └── atpmg/
+    └── apo/
         ├── structure/
         │   └── O76039_4BGQ/
         │       ├── structure.log                    # Stage metadata and verified completion
@@ -1084,10 +1021,10 @@ To cite the software archive directly:
 ---
 
 <p align="center">
-  <a href="../../statistics.md"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaulshamrat%2FColabMDA%2Fstats%2Fdownloads.json&label=Total%20Downloads&style=flat-square" alt="Total Downloads" /></a>
+  <a href="../statistics.md"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaulshamrat%2FColabMDA%2Fstats%2Fdownloads.json&label=Total%20Downloads&style=flat-square" alt="Total Downloads" /></a>
   <a href="https://pypi.org/project/colabmda/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaulshamrat%2FColabMDA%2Fstats%2Fpypi_downloads.json&style=flat-square" alt="PyPI Downloads" /></a>
   <a href="https://github.com/paulshamrat/ColabMDA/releases"><img src="https://img.shields.io/github/downloads/paulshamrat/ColabMDA/total?label=GitHub%20Downloads&style=flat-square" alt="GitHub Release Downloads" /></a>
   <img src="https://komarev.com/ghpvc/?username=paulshamrat&repo=ColabMDA&label=Visitors&color=blue&style=flat-square" alt="Visitors" />
   <br />
-  <sub>Repository active since April 8, 2023 &middot; PyPI &amp; traffic tracking started December 11, 2026 &middot; <a href="../../statistics.md">Statistics</a></sub>
+  <sub>Repository active since April 8, 2023 &middot; PyPI &amp; traffic tracking started December 11, 2026 &middot; <a href="../statistics.md">Statistics</a></sub>
 </p>
