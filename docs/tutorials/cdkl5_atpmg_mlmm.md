@@ -2,7 +2,7 @@
 
 This tutorial walks through running a **Hybrid ML/MM** simulation of human cyclin-dependent kinase-like 5 (**CDKL5**, UniProt **O76039**, PDB **4BGQ**, residues **1–303**) bound to adenosine triphosphate (**ATP**) and a coordinating magnesium ion ($\text{Mg}^{2+}$).
 
-The reactive cofactor center (**ATP + $\text{Mg}^{2+}$**, formal charge **$-2$**) is modeled with the polarizable **`mace-polar-1-small`** machine learning interatomic potential (MLIP) via **OpenMM-ML**, while the surrounding protein, OPC 4-point water box, and physiological ions remain under **AMBER `ff19SB`**. Everything runs cleanly on either a **Google Colab T4 GPU** or a **local NVIDIA GPU** (tested on RTX 5070) using one standalone installer ([`setup.sh`](../../../src/colabmda/mlip/setup.sh)) and one standalone script ([`mlip.py`](../../../src/colabmda/mlip/mlip.py)).
+The reactive cofactor center (**ATP + $\text{Mg}^{2+}$**, formal charge **$-2$**) is modeled with the polarizable **`mace-polar-1-small`** machine learning interatomic potential (MLIP) via **OpenMM-ML**, while the surrounding protein, OPC 4-point water box, and physiological ions remain under **AMBER `ff19SB`**. Everything runs cleanly on either a **Google Colab T4 GPU** or a **local NVIDIA GPU** (tested on RTX 5070) using one standalone installer ([`setup.sh`](../../src/colabmda/mlip/setup.sh)) and one standalone script ([`mlip.py`](../../src/colabmda/mlip/mlip.py)).
 
 ---
 
@@ -53,7 +53,7 @@ The installer creates an isolated Python 3.12 **`mlip`** conda environment with 
 
 ## 3. Prerequisite: Classical Preparation & Equilibration
 
-Hybrid ML/MM starts from the equilibrated classical box generated in the [CDKL5 ATP-Mg tutorial](cdkl5_atpmg.md):
+Hybrid ML/MM starts from the equilibrated classical box generated in the [CDKL5 ATP-Mg tutorial](cdkl5_atpmg_local_colab.md):
 - `data/atpmg/simulation/WT/prep/system.prmtop`
 - `data/atpmg/simulation/WT/prep/system.inpcrd`
 - `data/atpmg/simulation/WT/eq/npt.state.xml`
@@ -290,10 +290,10 @@ To cite the software archive directly:
 ---
 
 <p align="center">
-  <a href="../../statistics.md"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaulshamrat%2FColabMDA%2Fstats%2Fdownloads.json&label=Total%20Downloads&style=flat-square" alt="Total Downloads" /></a>
+  <a href="../statistics.md"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaulshamrat%2FColabMDA%2Fstats%2Fdownloads.json&label=Total%20Downloads&style=flat-square" alt="Total Downloads" /></a>
   <a href="https://pypi.org/project/colabmda/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaulshamrat%2FColabMDA%2Fstats%2Fpypi_downloads.json&style=flat-square" alt="PyPI Downloads" /></a>
   <a href="https://github.com/paulshamrat/ColabMDA/releases"><img src="https://img.shields.io/github/downloads/paulshamrat/ColabMDA/total?label=GitHub%20Downloads&style=flat-square" alt="GitHub Release Downloads" /></a>
   <img src="https://komarev.com/ghpvc/?username=paulshamrat&repo=ColabMDA&label=Visitors&color=blue&style=flat-square" alt="Visitors" />
   <br />
-  <sub>Repository active since April 8, 2023 &middot; PyPI &amp; traffic tracking started December 11, 2026 &middot; <a href="../../statistics.md">Statistics</a></sub>
+  <sub>Repository active since April 8, 2023 &middot; PyPI &amp; traffic tracking started December 11, 2026 &middot; <a href="../statistics.md">Statistics</a></sub>
 </p>

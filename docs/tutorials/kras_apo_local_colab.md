@@ -1,9 +1,6 @@
-# KRAS (4LDJ) Apo State: Google Colab Walkthrough
+# KRAS (4LDJ) Apo State: Complete Step-by-Step Walkthrough
 
-This tutorial provides a streamlined simulation walkthrough for the **Apo state** of the **KRAS GTPase** (UniProt **P01116**, PDB **4LDJ** Chain A, residues **1–169**), comparing the Wild-Type (WT) protein against the oncogenic point mutant **G12D**.
-
-Run the workflow on a **Google Colab cloud GPU** using either the browser terminal
-or the `colab` CLI. Outputs, checkpoints and figures are saved to **Google Drive**.
+This tutorial provides the complete simulation workflow for the **Apo state** of the **KRAS GTPase** (UniProt **P01116**, PDB **4LDJ** Chain A, residues **1–169**), comparing the Wild-Type (WT) protein against the oncogenic point mutant **G12D**.
 
 ---
 
@@ -12,40 +9,25 @@ the end of this tutorial. Paths are relative to the project root unless stated o
 
 ---
 
-## 1. Connect to Google Colab
+## 💻 Phase 1: Local Modeling & Structure Preparation (Local Machine)
+*Execute this phase on your local laptop or workstation CPU. No GPU compute units are required.*
 
-### Browser-only option
-
-You can run this tutorial entirely in your browser without installing WSL2 or
-software on your computer.
-
-1. Open [Google Colab](https://colab.research.google.com/) and create a notebook.
-2. Select a GPU under **Runtime → Change runtime type** and connect to the runtime.
-3. Mount Google Drive from the **Files** panel, approve access, and open the
-   **Terminal** panel.
-4. Skip Sections 1.1 and 1.2. Continue with **Section 2: Cloud Environment Setup**,
-   running its commands in the browser's Colab terminal.
-
-Results stay on Google Drive. Local downloading and PyMOL viewing in Section 8
-are optional. You do not need `colab sessions` or any local CLI commands for this
-route.
-
-### 1.1. Local Setup (CLI option)
-Run this one-time setup in your local terminal on **Linux (Ubuntu)** or Windows via **[WSL2](https://learn.microsoft.com/en-us/windows/wsl/install)**:
+### 1.0. Local Machine Setup (One-Time)
+Run this one-time setup in your terminal on **Linux (Ubuntu)** or Windows via **[WSL2](https://learn.microsoft.com/en-us/windows/wsl/install)**:
 
 ```bash
 # 1. Install required system tools (Ubuntu/WSL2):
 sudo apt-get update
 sudo apt-get install -y git curl wget ca-certificates
 
-# 2. Install cmda, OpenMM, AmberTools, PyMOL, and google-colab-cli:
+# 2. Install cmda, OpenMM, AmberTools, PyMOL, and Modeller:
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh)"
 
 # 3. Activate the environment in this terminal:
 source ~/miniforge3/etc/profile.d/conda.sh
 conda activate cmda
 
-# 4. Log in to Google Colab (one-time browser authorization):
+# 4. Log in to Google Colab (one-time browser login):
 colab sessions
 ```
 
@@ -61,53 +43,27 @@ When `colab sessions` prints an authorization URL:
 4. Paste the code into the same terminal at `Enter the authorization code:` and
    press Enter. Keep the code private.
 
-### 1.2. Launch Cloud GPU (CLI option)
-Once logged in, provision a Google Colab GPU instance and enter the remote terminal:
+> [!TIP]
+> **Modeller Key:** Free for academic research ([register here](https://salilab.org/modeller/registration.html)). Enter it when prompted, or run:
+> `KEY_MODELLER="YOUR_KEY" bash -c "$(curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh)"`
+
+### 1.1. Project Workspace
+Create and navigate to your project directory:
 
 ```bash
-# 1. Launch a Colab GPU instance:
-colab new -s cmda --gpu T4
-
-# 2. Mount Google Drive (visit the printed link once, then press Enter):
-colab drivemount --session cmda
-
-# 3. Enter the Colab Terminal:
-colab ssh -s cmda
+mkdir -p ~/research/projects/kras-example
+cd ~/research/projects/kras-example
 ```
 
----
-
-## 2. Cloud Environment Setup
-
-In the **browser terminal** or **CLI terminal**, provide your Modeller license key,
-run the installer, and navigate to Google Drive:
+### 1.2. Structural Fetching & Biological UniProt Mapping
+The `cmda fetch` command downloads experimental PDB coordinates, maps canonical UniProt residue numbering, and detects unresolved loop coordinates for subsequent modeling:
 
 ```bash
-# 1. Export Modeller key & run automated installer:
-export KEY_MODELLER="YOUR_MODELLER_KEY"
-curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh | bash
-
-# 2. Activate environment:
-source /root/miniforge3/etc/profile.d/conda.sh
-conda activate cmda
-
-# 3. Navigate to persistent project folder on Google Drive:
-mkdir -p /content/drive/MyDrive/research/projects/kras-example
-cd /content/drive/MyDrive/research/projects/kras-example
-```
-
-> [!NOTE]
-> Setting `KEY_MODELLER` tells `setup.sh` to install Modeller from the official `salilab` channel and inject your license. Academic keys are free at [salilab.org/modeller/registration.html](https://salilab.org/modeller/registration.html).
-
----
-
-## 3. Modeling & Mutations
-
-Fetch experimental coordinates from the PDB archive, align to canonical UniProt indexing, and model the full WT domain and G12D point mutation:
-
-```bash
-# 1. Download 4LDJ (Chain A, residues 1–169) & verify canonical mapping:
+# Fetch KRAS catalytic domain (residues 1–169)
 cmda fetch --state apo --pdb-id 4LDJ --uniprot-id P01116 --chain A --range 1 169
+
+# (Optional) Visually inspect the cleaned template in local PyMOL:
+pymol data/apo/structure/P01116_4LDJ/raw/template.pdb
 ```
 
 <details>
@@ -125,12 +81,25 @@ Stage log: `logs/apo/structure/P01116_4LDJ/structure.log`.
 
 </details>
 
+> **Downstream Handover:** These experimental structural inputs are handed over to **Section 1.3 (`cmda model`)**, which maps sequences, reconstructs missing crystallographic loops, and builds canonical coordinates.
+
+---
+
+### 1.3. Homology Modeling & Point Mutations (Modeller)
+Model the complete Wild-Type coordinates, closing any missing loop residues, then introduce point mutations on the verified WT backbone:
+
 ```bash
-# 2. Model canonical Wild-Type coordinates (closes missing crystallographic loops):
+# 1. Build canonical Wild-Type model (UniProt canonical, residues 1–169)
 cmda model --state apo --variant WT
 
-# 3. Build Point Mutant (G12D) on the verified WT backbone:
+# 2. Visually inspect the modeled WT structure in PyMOL:
+pymol data/apo/structure/P01116_4LDJ/variants/WT/WT.pdb
+
+# 3. Build Point Mutant (G12D) on the verified WT backbone
 cmda model --state apo --variant G12D
+
+# 4. Compare WT and Mutant (G12D) side-by-side in PyMOL:
+pymol data/apo/structure/P01116_4LDJ/variants/WT/WT.pdb data/apo/structure/P01116_4LDJ/variants/G12D/G12D.pdb
 ```
 
 <details>
@@ -148,17 +117,26 @@ Stage logs: `logs/apo/structure/P01116_4LDJ/variants/WT/model.log`, `logs/apo/st
 
 </details>
 
-> **Downstream Handover:** These validated coordinate models (`WT.pdb`, `G12D.pdb`) are handed over to **Section 4 (`cmda prep`)** for PROPKA protonation and Amber OPC water box solvation.
+> [!TIP]
+> **PyMOL Verification Checks:**
+> * **Residue 12 Inspection:** In the WT vs. G12D comparison, enter `zoom resi 12` and `show sticks, resi 12`. Verify that the Gly12 to Asp12 mutation is present and the Asp12 sidechain is oriented outward into the nucleotide-binding pocket without steric clashes.
+> * **Switch I & II Loops:** Confirm that Switch I (residues 30–38) and Switch II (residues 59–67) are modeled continuously as an unbroken cartoon ribbon.
+
+> **Downstream Handover:** These validated coordinate models (`WT.pdb`, `G12D.pdb`) are handed over to **Section 1.4 (`cmda prep`)** for PROPKA protonation and Amber OPC water box solvation.
 
 ---
 
-## 4. Structure Preparation & Solvation
-
-ColabMDA runs **PROPKA 3** to calculate 3D electrostatic microenvironments, assign explicit AMBER titratable protonation states, solvate with OPC 4-point water, and neutralize net charge:
+### 1.4. Structure Preparation & Solvation (`tleap` + PROPKA at pH 7.4)
+Prepare the solvated systems locally using AmberTools. By default, ColabMDA neutralizes system charge with counterions:
 
 ```bash
+# Solvate with OPC water, neutralize net charge, and assign AMBER titratable protonation states
 cmda prep --state apo --variant WT
 cmda prep --state apo --variant G12D
+
+# Visually inspect the solvated systems in PyMOL (WT and Mutant):
+pymol data/apo/simulation/WT/prep/solvated.pdb
+pymol data/apo/simulation/G12D/prep/solvated.pdb
 ```
 
 <details>
@@ -184,29 +162,120 @@ Stage logs: `logs/apo/simulation/WT/prep/prep.log`, `logs/apo/simulation/G12D/pr
 
 </details>
 
-| Residue | State | Physical Criteria |
-| :--- | :--- | :--- |
-| **Histidine** | `HID` / `HIE` / `HIP` | Neutral $\text{N}_\delta$, neutral $\text{N}_\epsilon$ (default), or positively charged doubly protonated ($pK_a > 7.4$). |
-| **Acidic** | `ASP` / `GLU` | Standard carboxylate anions (`ASH`/`GLH` assigned if buried with $pK_a > 7.4$). |
-| **Basic** | `LYS` / `ARG` | Positively charged physiological cations (`LYN` if neutral). |
-| **Cysteine** | `CYS` / `CYX` | Free neutral thiol (`CYS`) or disulfide bridge (`CYX`). |
+> **Downstream Handover:** These solvated parameter sets are packaged and streamed to Google Drive in **Phase 2 (`cmda push`)**, where they will be loaded by OpenMM on cloud GPUs for equilibration in **Phase 3 (`cmda sim eq`)**.
 
-> **Downstream Handover:** These solvated parameters are loaded by OpenMM for GPU equilibration in **Section 5 (`cmda sim eq`)**.
+#### In-Context Reference: Explicit AMBER Protonation States (PROPKA 3 at pH 7.4)
+Accurate protonation states are critical for biophysical fidelity. ColabMDA natively integrates **PDBFixer**, **PDB2PQR**, and **PROPKA 3** during `cmda prep` to evaluate 3D electrostatic microenvironments and assign explicit AMBER titratable residue forms:
+
+| Residue Type | Code | Physical Description & Protonation Criteria |
+| :--- | :--- | :--- |
+| **Histidine** | `HID` | Neutral Histidine protonated exclusively at $\text{N}_\delta$. |
+| | `HIE` | Neutral Histidine protonated exclusively at $\text{N}_\epsilon$ (most common neutral form). |
+| | `HIP` | Doubly protonated, positively charged Histidine (both nitrogens protonated, $pK_a > 7.4$). |
+| **Acidic** | `ASP` / `GLU` | Negatively charged carboxylate forms (standard physiological state). |
+| | `ASH` / `GLH` | Neutral protonated carboxylic acid forms (assigned when local microenvironment $pK_a > 7.4$). |
+| **Basic** | `LYS` / `ARG` | Positively charged forms (standard physiological state). |
+| | `LYN` | Neutral deprotonated Lysine (assigned when buried in hydrophobic core with $pK_a < 7.4$). |
+| **Cysteine** | `CYS` | Free neutral thiol form. |
+| | `CYX` | Disulfide-bridged Cysteine form. |
 
 ---
 
-## 5. Equilibration & QC
-
-Initialize simulation directories and run the progressive 24-stage equilibration relaxation ladder. This heats the system from 50 K to 300 K and gradually releases positional restraints:
+### 1.5. Visual Quality Assurance in Local PyMOL
+Verify coordinates and the solvated water box before uploading:
 
 ```bash
-# 1. Initialize simulation directories:
+# 1. Inspect modeled coordinates (WT and Mutant):
+cmda view --state apo --variant WT
+cmda view --state apo --variant G12D
+
+# 2. Compare WT and Mutant side-by-side in PyMOL:
+pymol data/apo/structure/P01116_4LDJ/variants/WT/WT.pdb data/apo/structure/P01116_4LDJ/variants/G12D/G12D.pdb
+
+# 3. Inspect the fully solvated systems (water box + neutralizing counterions):
+pymol data/apo/simulation/WT/prep/solvated.pdb
+pymol data/apo/simulation/G12D/prep/solvated.pdb
+```
+
+---
+
+## 🚀 Phase 2: Launch Colab GPU & Stream Data to Drive
+*With models and solvated Amber parameters prepared locally, launch your Colab GPU instance and stream the project directory to Google Drive.*
+
+In your local terminal:
+
+```bash
+# 1. Launch a Colab GPU instance
+colab new -s cmda --gpu T4
+
+# 2. Mount Google Drive (visit the printed authorization link once, then press Enter)
+colab drivemount --session cmda
+
+# 3. Stream local data/ directly to Google Drive:
+cmda push -s cmda
+```
+
+<details>
+<summary><b>View transferred directory tree</b></summary>
+
+```text
+/content/drive/MyDrive/research/projects/kras-example/
+└── data/apo/
+    ├── structure/                                   # Transferred structural inputs and models
+    └── simulation/                                  # Transferred prepared systems
+```
+
+</details>
+
+> [!TIP]
+> **Data Destination on Google Drive:**
+> * **Google Drive Filesystem Path:** `/content/drive/MyDrive/research/projects/kras-example/data/`
+> * **Mechanism:** `cmda push` packages your local `data/` folder, streams it to your active Colab VM (`-s cmda`), and extracts it directly into your mounted Google Drive project directory without manual file uploading.
+
+> **Downstream Handover:** With project files securely stored on Google Drive and accessible to the cloud VM, enter the remote environment in **Phase 3** to execute GPU equilibration and production MD.
+
+---
+
+## ⚡ Phase 3: Cloud GPU Simulation & Analysis (Google Colab)
+*Connect to Google Colab to run OpenMM molecular dynamics simulations on an NVIDIA GPU.*
+
+### 3.1. Connect to Colab GPU Terminal
+In your local terminal:
+```bash
+colab ssh -s cmda
+```
+
+Inside the Colab terminal, run the cloud setup (the first installation can take several minutes) and navigate to the project directory:
+
+```bash
+# 1. Install cmda, OpenMM (CUDA/CPU), and AmberTools:
+curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh | bash
+
+# 2. Activate environment & navigate to Drive project directory:
+source /root/miniforge3/etc/profile.d/conda.sh
+conda activate cmda
+cd /content/drive/MyDrive/research/projects/kras-example
+```
+
+---
+
+### 3.2. Stage & Run Equilibration
+Stage simulation directories and execute the 24-stage progressive heating and restraint release ladder (EM, NVT heating, NPT density relaxation) on GPU:
+
+```bash
+# 1. Initialize simulation directories
 cmda stage --state apo --variant WT
 cmda stage --state apo --variant G12D
 
-# 2. Execute 24-stage progressive equilibration (EM -> NVT -> NPT -> QC):
+# 2. Run equilibration for WT (automatically executes EM -> NVT -> NPT -> QC)
 cmda sim eq --state apo --variant WT
+
+# 3. Run equilibration for G12D (automatically executes EM -> NVT -> NPT -> QC)
 cmda sim eq --state apo --variant G12D
+
+# (Optional) Re-run standalone QC gating without re-simulating:
+# cmda sim qc --state apo --variant WT
+# cmda sim qc --state apo --variant G12D
 ```
 
 <details>
@@ -256,7 +325,7 @@ data/apo/
 
 </details>
 
-### Stage Schedule (~1.96 ns Total)
+#### Stage Schedule (~1.96 ns Total)
 
 | Stages | Operation | Duration | Timestep & Restraints |
 | :--- | :--- | :--- | :--- |
@@ -271,34 +340,114 @@ data/apo/
 > [!TIP]
 > **Fast Smoke Test Alternative:** For a 2-minute quick check rather than full 24-stage production relaxation, append `--protocol quick` (runs 100 ps NVT + 100 ps NPT).
 
-### QC Verification
+> **Downstream Handover:** The final thermodynamic state (`eq/npt.state.xml`) and topology serve as the physical starting point for independent production replicas in **Section 3.3 (`cmda sim md`)**, forking with distinct Maxwell-Boltzmann velocity seeds.
+
+---
+
+### 3.2.1. Intermediate Inspection Gate: Minimal Verification Checklist (Local Machine)
+*Before committing cloud compute to 100 ns production runs, verify that equilibration completed stably in 4 minimal steps:*
+
+#### 1. Pull Deliverables to Local Machine (Terminal)
+```bash
+cd ~/research/projects/kras-example
+
+# Pull lightweight equilibration deliverables (~2 MB):
+cmda pull -s cmda --stage eq
+
+# Or pull only a specific variant:
+# cmda pull -s cmda --stage eq --variant WT
+```
+
+<details>
+<summary><b>View transferred directory tree</b></summary>
+
+```text
+data/apo/
+├── simulation/                                      # Retrieved simulation deliverables
+└── analysis/                                        # Retrieved equilibration QC
+```
+
+</details>
+
+> [!TIP]
+> **GPU vs. CPU Session for Retrieval:**
+> * **Active Session:** If your GPU session is still running, pull directly.
+> * **Session Ended / Timed Out:** You **do not** need a GPU to pull results. Simply launch an instant, free CPU runtime (`colab new -s cmda`), mount Drive (`colab drivemount --session cmda`), and run `cmda pull`.
+
+#### 2. Verify Status in 1 Second (Terminal)
 ```bash
 cat data/apo/analysis/WT/eq/tables/qc.txt
 cat data/apo/analysis/G12D/eq/tables/qc.txt
 ```
-*Expected Output:* `Status: PASSED`, `Cα RMSD: ~0.83 Å` (Confirms temperature $\approx 300\text{ K}$, density $\approx 1.01\text{ g/mL}$).
+*Expected Output:* `Status: PASSED`, `Cα RMSD: ~0.83 Å` (Confirms temperature $\approx 300\text{ K}$, density $\approx 1.01\text{ g/mL}$, fold intact).
 
-> **Downstream Handover:** The final thermodynamic state (`eq/npt.state.xml`) and topology serve as the physical starting point for independent production replicas in **Section 6 (`cmda sim md`)**, forking with distinct Maxwell-Boltzmann velocity seeds.
+#### 3. Glance at 6-Panel QC Plot in 5 Seconds
+Open the unified 7-inch publication plot in any image viewer:
+* `data/apo/analysis/WT/eq/figures/qc.png`
+* `data/apo/analysis/G12D/eq/figures/qc.png`
+
+*Expected Visual:*
+* **Panels A–D (Thermodynamics):** Temperature is flat at **$300\text{ K}$**; density is flat at **$\sim 1.01\text{ g/mL}$**; potential energy and volume are stable.
+* **Panel E (Per-Residue C$\alpha$ Drift):** Core secondary structures stay flat at **$< 0.5\text{ \AA}$**; loop peaks remain below threshold ($< 1.2\text{ \AA}$).
+* **Panel F (3D Backbone Alignment):** Solid cyan equilibrated fold matches semi-transparent salmon starting model ($\text{C}_\alpha\text{ RMSD} < 1.5\text{ \AA}$).
+
+#### 4. Quick 3D Fold Check in PyMOL in 30 Seconds
+Launch PyMOL with both starting and equilibrated coordinates:
+```bash
+pymol data/apo/simulation/WT/prep/model.pdb data/apo/simulation/WT/eq/eq.pdb
+```
+In the PyMOL right panel:
+1. Next to **`(all)`**: Click **`H`** (Hide) $\to$ **`waters`**, then **`S`** (Show) $\to$ **`as`** $\to$ **`cartoon`**
+2. Next to **`eq`**: Click **`A`** (Action) $\to$ **`align`** $\to$ **`to molecule`** $\to$ choose **`model`**
+
+*Expected Visual:* Cyan equilibrated backbone (`eq`) overlays closely onto starting model (`model`). No unfolded helices or broken loops ($\text{C}_\alpha\text{ RMSD} < 1.5\text{ \AA}$). Repeat for G12D.
+
+<details>
+<summary><b>🔍 Advanced PyMOL GUI Inspection (Periodic Box & Ions)</b></summary>
+
+#### Fast PyMOL Inspection Commands
+Type these commands directly into the PyMOL command prompt (`PyMOL>`):
+
+```pml
+# 1. Clean view & align backbones (salmon = starting model, cyan = equilibrated)
+hide (resn HOH,WAT)
+show cartoon
+color salmon, model_
+color cyan, eq
+align eq, model_
+
+# 2. Display the periodic unit cell boundary box wireframe
+show cell
+
+# 3. Display counter-ions and cofactors/ligands (if present)
+show spheres, (resn NA,CL,MG)
+show sticks, (organic or resn ATP)
+```
+
+> [!NOTE]
+> **Why are waters seen outside the cyan box in `eq.pdb`?**
+> OpenMM and AMBER integrate in continuous Cartesian space. Molecules diffusing across boundaries remain unwrapped in raw coordinate snapshots. In **Phase 4.2**, **`cmda merge`** automatically runs PBC autoimaging (folding all molecules back inside the unit cell) and solvent stripping for clean trajectory animation.
+> *(Note: `eq.pdb` is a static 3D coordinate snapshot; multi-frame animation is recorded in Phase 3.3 and viewed via `cmda view`).*
+
+</details>
+
+*Once verified, proceed to launch Production MD (Section 3.3).*
 
 ---
 
-## 6. Production MD (100 ns)
-
-### Why Triplicates?
-Molecular dynamics is inherently stochastic. A single trajectory can easily become trapped in a metastable conformational sub-state. Running **triplicates** ($N=3$ independent trajectories: `r1`, `r2`, `r3`) ensures conformational sampling convergence, allowing you to compute true **Mean ± SD** statistical error bands for RMSD, Radius of Gyration, and residue fluctuations.
-
-> 💡 **Why Shared `eq/`?**
-> Equilibration only needs to be run **once** per system. Replicas (`r1`, `r2`, `r3`) fork directly from the final relaxed coordinates in `eq/npt.state.xml` using distinct Maxwell-Boltzmann random velocity seeds. This eliminates redundant equilibration, saving hours of GPU time on Google Colab while guaranteeing strict statistical independence.
-
-### 6.1. Launch Production Runs (`r1`)
-Launch production dynamics for the primary replica (`r1`) of Wild-Type and G12D:
+### 3.3. Production MD Across Triplicates (`md/{r1, r2, r3}`)
+Replicas fork from `eq/` with distinct random velocity seeds into `md/`:
 
 ```bash
-# 1. Run Wild-Type replica 1 (100 ns):
+# Wild-Type Triplicates (100 ns production runs)
 cmda sim md --state apo --variant WT --replica r1 --total-ns 100
+cmda sim md --state apo --variant WT --replica r2 --total-ns 100
+cmda sim md --state apo --variant WT --replica r3 --total-ns 100
 
-# 2. Run G12D mutant replica 1 (100 ns):
+# Mutant Triplicates (100 ns production runs)
 cmda sim md --state apo --variant G12D --replica r1 --total-ns 100
+cmda sim md --state apo --variant G12D --replica r2 --total-ns 100
+cmda sim md --state apo --variant G12D --replica r3 --total-ns 100
 ```
 
 <details>
@@ -334,40 +483,7 @@ Each replica has its own folder. Committed chunks are numbered `0001`, `0002`,
 and so on; `.tmp` files belong to the chunk currently being written. Replicas
 `r2` and `r3` use the same layout when run.
 
-> [!IMPORTANT]
-> **💡 How to Resume After a Session Disconnection or Timeout:**
-> Google Colab GPU sessions have runtime limits (typically 4–12 hours) before the instance is recycled. Because a recycled Colab instance starts with a fresh filesystem, **you must reinstall the environment on the new instance**. Your simulation progress and checkpoints remain safe on Google Drive.
->
-> If your session times out or disconnects:
->
-> **Browser-only:** Repeat the browser steps in Section 1 to connect to a GPU
-> runtime, mount Drive and open its terminal. Then follow steps 2 and 3 below.
->
-> **CLI option:** Follow all three steps below.
->
-> 1. **Launch a new session & mount Drive (Local Terminal):**
->    ```bash
->    colab new -s cmda --gpu T4
->    colab drivemount --session cmda
->    colab ssh -s cmda
->    ```
-> 2. **Reinstall environment & navigate to Drive (Colab Terminal; installation can take several minutes):**
->    ```bash
->    curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh | bash
->    source /root/miniforge3/etc/profile.d/conda.sh
->    conda activate cmda
->    cd /content/drive/MyDrive/research/projects/kras-example
->    ```
-> 3. **Re-run the exact same command:**
->    ```bash
->    # Re-run whichever variant was running:
->    cmda sim md --state apo --variant WT --replica r1 --total-ns 100
->    # or for mutant:
->    cmda sim md --state apo --variant G12D --replica r1 --total-ns 100
->    ```
-> ColabMDA automatically detects `prod.chk` and existing completed 1-ns trajectory chunks on Google Drive, and **resumes dynamics from the exact last saved timestep without losing any progress**.
-
-### 6.2. Simulation Parameters & Frame Saving Cadence
+#### Simulation Parameters & Frame Saving Cadence
 
 Production dynamics uses standard biophysical integration parameters optimized for cloud stability and storage efficiency:
 
@@ -395,38 +511,69 @@ Production dynamics uses standard biophysical integration parameters optimized f
 > ```
 > Keep `--checkpoint-ps` a clean multiple of `--traj-interval`, and reuse the same `--traj-interval` and `--checkpoint-ps` values if you resume an interrupted run.
 
-### 6.3. Downstream Handover
+#### Downstream Handover
 
-> **Downstream Handover:** These 100 raw 1-ns chunk files are handed over to **Section 7 (`cmda merge`)**, which joins them, eliminates periodic boundary condition (PBC) box jumps, and strips solvent to produce `merge/stripped.dcd` for statistical analysis.
+> **Downstream Handover:** These 100 raw 1-ns chunk files are handed over to **Section 3.4 (`cmda merge`)**, which joins them, eliminates periodic boundary condition (PBC) box jumps, and strips solvent to produce `merge/stripped.dcd` for statistical analysis.
+
+#### 💡 Resuming After a Session Timeout
+Production MD writes periodic checkpoints (`prod.chk`) directly to Google Drive. If your session expires:
+
+1. Re-launch the session and re-mount Drive from your local terminal:
+   ```bash
+   colab new -s cmda --gpu T4
+   colab drivemount --session cmda
+   colab ssh -s cmda
+   ```
+2. In the Colab terminal, re-activate the environment:
+   ```bash
+   [ ! -d "/root/miniforge3/envs/cmda" ] && curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh | bash
+   source /root/miniforge3/etc/profile.d/conda.sh
+   conda activate cmda
+   cd /content/drive/MyDrive/research/projects/kras-example
+   ```
+3. Re-run the exact same `cmda sim md` command (whichever was running):
+   ```bash
+   cmda sim md --state apo --variant WT --replica r1 --total-ns 100
+   # or for mutant:
+   cmda sim md --state apo --variant G12D --replica r1 --total-ns 100
+   ```
+   *ColabMDA detects the existing `prod.chk` checkpoint on Google Drive and resumes dynamics from the last saved timestep.*
+
+#### Trajectory Integrity Auditing (`cmda status`)
+To verify chunk continuity, frame counts, and resume readiness before or after merging:
+```bash
+cmda status --state apo --variant WT --replica r1
+```
 
 <details>
-<summary><b>💡 (Optional) How to Launch Additional Replicas (<code>r2</code>, <code>r3</code>) Later</b></summary>
+<summary>🔍 <b>Click to view example status report</b></summary>
 
-You do **not** need to run these now—proceed directly to **Section 7 (Merge & Analysis)** using `r1`.
-
-When you are ready to produce final publication error bands (Mean ± SD), you can launch the remaining independent replicas:
-
-```bash
-# Additional Wild-Type replicas (run when ready):
-# cmda sim md --state apo --variant WT --replica r2 --total-ns 100
-# cmda sim md --state apo --variant WT --replica r3 --total-ns 100
-
-# Additional G12D mutant replicas (run when ready):
-# cmda sim md --state apo --variant G12D --replica r2 --total-ns 100
-# cmda sim md --state apo --variant G12D --replica r3 --total-ns 100
+```text
+[STATUS]
+  Workdir          : data/apo/simulation/WT/md/r1
+  Chunks (DCD/log) : 100 / 100
+  Topology File    : solvated.pdb
+                     └─ 27273 atoms, 8388 residues
+                     └─ (169 protein, 8170 water, 49 ions)
+  Trajectory File  : stripped.dcd (10000 frames)
+  Log File         : md.log (10000 frames)
+  Frames (from logs): 10000
+  Sim time (ps/ns) : 100000.00 ps / 100.0000 ns (from chunk names)
+  Resume-ready     : YES (needs prod.chk, system.xml, solvated.pdb)
 ```
 
 </details>
 
 ---
 
-## 7. Merge & Analysis
-
-Concatenate raw 1-ns chunks, apply periodic boundary condition (PBC) autoimaging, strip bulk water, audit frame continuity, and generate comparative figures:
+### 3.4. Merge Trajectories & Autoimage PBC
+Merge raw 1-ns chunked trajectories into a single continuous file, re-center the protein in the periodic unit cell (`autoimage`), and strip bulk solvent:
 
 ```bash
-# 1. Merge chunks & autoimage PBC (produces autoimaged, stripped trajectories):
+# Merge Wild-Type replicas
 cmda merge --state apo --variant WT
+
+# Merge Mutant replicas
 cmda merge --state apo --variant G12D
 ```
 
@@ -438,21 +585,17 @@ data/apo/simulation/
 ├── WT/
 │   └── md/
 │       └── r1/
-│           ├── chunks/
-│           │   ├── 0001.dcd                         # First raw chunk
-│           │   └── 0001.log
-│           └── merge/
+│           ├── chunks/                              # Raw 1 ns simulation chunks
+│           └── merge/                               # Canonical post-processed deliverables
 │               ├── stripped.dcd                     # Autoimaged trajectory without bulk solvent
-│               └── stripped.prmtop                  # Matching stripped topology (~2,710 atoms)
+│               └── stripped.prmtop                  # Matching stripped topology (~2,600 atoms)
 └── G12D/
     └── md/
         └── r1/
-            ├── chunks/
-            │   ├── 0001.dcd                         # First raw chunk
-            │   └── 0001.log
-            └── merge/
+            ├── chunks/                              # Raw 1 ns simulation chunks
+            └── merge/                               # Canonical post-processed deliverables
                 ├── stripped.dcd                     # Autoimaged trajectory without bulk solvent
-                └── stripped.prmtop                  # Matching stripped topology (~2,715 atoms)
+                └── stripped.prmtop                  # Matching stripped topology (~2,600 atoms)
 ```
 
 Stage logs: `logs/apo/simulation/WT/md/r1/merge.log`, `logs/apo/simulation/G12D/md/r1/merge.log`.
@@ -460,14 +603,15 @@ Pass `--ca` to `cmda merge` only if you also want optional `calpha.dcd` and `cal
 
 </details>
 
-```bash
-# 2. Audit frame counts & chunk continuity:
-cmda status --state apo --variant WT --replica r1
-cmda status --state apo --variant G12D --replica r1
-```
+> **Downstream Handover:** The solvent-stripped trajectories (`merge/stripped.dcd`) and topologies (`merge/stripped.prmtop`) are handed over to **Section 3.5 (`cmda analyze` / `cmda compare`)** for biophysical metric extraction, and to **Phase 4 (`cmda pull`)** for local PyMOL visualization.
+
+---
+
+### 3.5. Trajectory Analysis & Direct Overlay Comparison
+Run biophysical trajectory analysis and generate comparative overlay plots (WT vs. Mutant):
 
 ```bash
-# 3. Calculate single-variant biophysical metrics (RMSD, Rg, RMSF):
+# 1. Single-variant analysis (RMSD, Radius of Gyration, RMSF)
 cmda analyze --state apo --variant WT
 cmda analyze --state apo --variant G12D
 ```
@@ -511,7 +655,7 @@ Stage logs: `logs/apo/analysis/WT/md/r1/analysis.log`, `logs/apo/analysis/G12D/m
 </details>
 
 ```bash
-# 4. Generate direct comparative overlay figures (WT vs G12D with Mean ± SD bands):
+# 2. Direct comparative overlay (WT vs G12D with Mean ± SD band)
 cmda compare --state apo --variants WT,G12D
 ```
 
@@ -525,39 +669,27 @@ data/apo/analysis/compare/
 │   ├── rg.png                                       # Variant compactness comparison
 │   └── rmsf.png                                     # Variant fluctuation comparison
 └── tables/
-    ├── summary.txt                                  # Comparison statistics
-    └── summary.csv                                  # Tabular comparison series
+    ├── summary.csv                                  # Variant comparison table
+    └── summary.txt                                  # Comparison statistics
 ```
 
 </details>
 
-> **Downstream Handover:** Review the figures and tables on Google Drive, or use
-> **Section 8** to download them and inspect trajectories locally.
+> **Downstream Handover:** These publication figures and statistical summaries are retrieved to your local machine in **Phase 4 (`cmda pull`)** for final inspection and publication rendering.
 
 ---
 
-## 8. Results & Optional Local Visualization
+## 📥 Phase 4: Retrieve Results & PyMOL Visualization (Local Machine)
+*Switch back to your local workstation terminal.*
 
-**Browser-only:** Your results are already on Google Drive under
-`research/projects/kras-example/data/apo/analysis/`. Review the PNG figures and
-CSV tables there. You can also browse these files through Colab's **Files** panel
-under `/content/drive/MyDrive/` and use **Download** for individual files. The local
-steps below are optional.
-
-### 8.1. Pull Data (CLI option)
-
-If you use the local CLI, exit the Colab terminal (`exit`) and return to your local
-terminal. Download analyzed figures, summary tables, and trajectories:
+### 4.1. Pull Analyzed Data from Cloud
+Download analyzed figures, summary tables, and reports:
 
 ```bash
-mkdir -p ~/research/projects/kras-example
-cd ~/research/projects/kras-example
-
-# Pull lightweight figures, logs, and summary tables (~2 MB):
 cmda pull -s cmda
 
-# To also pull merged trajectories for local PyMOL inspection:
-cmda pull -s cmda --traj
+# To also pull post-processed stripped trajectories for PyMOL inspection:
+# cmda pull -s cmda --traj
 ```
 
 <details>
@@ -571,17 +703,17 @@ data/apo/
 
 </details>
 
+> **Downstream Handover:** With the analyzed deliverables pulled to your local workstation, proceed to **Section 4.2** to visualize trajectories and generate publication figures in PyMOL.
+
 > [!TIP]
 > **What `cmda pull` Does:**
 > 1. Packages analysis CSVs, logs, summary manifests, and PNG plots from Google Drive.
-> 2. Excludes heavy raw simulation checkpoints (`chunks/*.dcd`, `.chk`) by default so the download completes quickly. Passing `--traj` pulls lightweight solvent-stripped trajectories (`merge/stripped.dcd`), while `--all` downloads full raw chunks.
+> 2. Excludes heavy raw trajectory files (`chunks/*.dcd`, `.chk`) by default so the download completes quickly. Pass `--traj` to include stripped trajectories (`merge/stripped.dcd`), or `--all` for full raw simulation chunks.
 > 3. Extracts files non-destructively into your local `data/` folder.
-
-> **Downstream Handover:** With deliverables pulled to your local machine, proceed to **Section 8.2** for PyMOL trajectory inspection and structural verification.
 
 ---
 
-### 8.2. PyMOL Trajectory Visualization (optional, local)
+### 4.2. Visualizing Trajectories in Local PyMOL
 
 Run these commands in the project directory on a computer with desktop PyMOL.
 For a Colab run, first download the processed trajectories using `cmda pull --traj`.
@@ -622,17 +754,6 @@ salt. The processed `merge/stripped.dcd` matches `merge/stripped.prmtop` and the
 
 </details>
 
-#### Optional snapshot image
-
-To save a comparison of the first and last frames instead of playing a movie:
-
-```bash
-cmda snapshots --state apo --variant WT,G12D --replica r1 --frames 1,last --resi 12
-```
-
-This writes a PNG image in the analysis figures folder and its provenance log
-in the matching folder under `logs/`. Each variant forms one row; the first and last frames form two columns.
-
 <details>
 <summary><b>Existing runs with older filenames</b></summary>
 
@@ -668,7 +789,7 @@ instead of `.cif` when the archive fallback is used. The `r2`, `r3` and
 `aggregate` entries apply after all three replicas have been run and analyzed.
 
 ```text
-/content/drive/MyDrive/research/projects/kras-example/
+~/research/projects/kras-example/
 ├── data/
 │   └── apo/
 │       ├── structure/
@@ -877,10 +998,10 @@ To cite the software archive directly:
 ---
 
 <p align="center">
-  <a href="../../statistics.md"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaulshamrat%2FColabMDA%2Fstats%2Fdownloads.json&label=Total%20Downloads&style=flat-square" alt="Total Downloads" /></a>
+  <a href="../statistics.md"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaulshamrat%2FColabMDA%2Fstats%2Fdownloads.json&label=Total%20Downloads&style=flat-square" alt="Total Downloads" /></a>
   <a href="https://pypi.org/project/colabmda/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaulshamrat%2FColabMDA%2Fstats%2Fpypi_downloads.json&style=flat-square" alt="PyPI Downloads" /></a>
   <a href="https://github.com/paulshamrat/ColabMDA/releases"><img src="https://img.shields.io/github/downloads/paulshamrat/ColabMDA/total?label=GitHub%20Downloads&style=flat-square" alt="GitHub Release Downloads" /></a>
   <img src="https://komarev.com/ghpvc/?username=paulshamrat&repo=ColabMDA&label=Visitors&color=blue&style=flat-square" alt="Visitors" />
   <br />
-  <sub>Repository active since April 8, 2023 &middot; PyPI &amp; traffic tracking started December 11, 2026 &middot; <a href="../../statistics.md">Statistics</a></sub>
+  <sub>Repository active since April 8, 2023 &middot; PyPI &amp; traffic tracking started December 11, 2026 &middot; <a href="../statistics.md">Statistics</a></sub>
 </p>
