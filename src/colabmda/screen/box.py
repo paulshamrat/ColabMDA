@@ -52,6 +52,17 @@ SOLVENT_AND_BULK_IONS = frozenset(
 HU_ATP4_SMILES = (
     "Nc1ncnc2c1ncn2[C@@H]1O[C@H](COP(=O)([O-])OP(=O)([O-])OP(=O)([O-])[O-])[C@@H](O)[C@H]1O"
 )
+HU_ADP3_SMILES = "Nc1ncnc2c1ncn2[C@@H]1O[C@H](COP(=O)([O-])OP(=O)([O-])[O-])[C@@H](O)[C@H]1O"
+HU_GDP3_SMILES = (
+    "Nc1nc2c(ncn2[C@@H]2O[C@H](COP(=O)([O-])OP(=O)([O-])[O-])[C@@H](O)[C@H]2O)c(=O)[nH]1"
+)
+HU_GTP4_SMILES = "Nc1nc2c(ncn2[C@@H]2O[C@H](COP(=O)([O-])OP(=O)([O-])OP(=O)([O-])[O-])[C@@H](O)[C@H]2O)c(=O)[nH]1"
+NUCLEOTIDE_TEMPLATES: dict[str, str] = {
+    "ATP": HU_ATP4_SMILES,
+    "ADP": HU_ADP3_SMILES,
+    "GDP": HU_GDP3_SMILES,
+    "GTP": HU_GTP4_SMILES,
+}
 
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 
@@ -88,6 +99,7 @@ def resolve_receptor_source(
     candidates = [
         project_root / "data" / state_name / "simulation" / variant / "eq" / "eq.pdb",
         project_root / "data" / state_name / "simulation" / variant / "eq" / "equilibrated.pdb",
+        project_root / "data" / state_name / "simulation" / variant / "prep" / "solvated.pdb",
     ]
     struct_dir = project_root / "data" / state_name / "structure"
     if struct_dir.is_dir():
@@ -100,6 +112,25 @@ def resolve_receptor_source(
         f"No receptor PDB found for {state_name}/{variant}. "
         f"Pass --receptor <path.pdb|path.pdbqt> or run equilibration first."
     )
+
+
+_METAL_ELEMENTS = frozenset({"MG", "ZN", "MN", "CA", "FE", "CU", "CO", "NI"})
+
+
+def _ensure_pdb_element(raw: str) -> str:
+    """Populate PDB element columns (77-78) when omitted (e.g. tleap savepdb)."""
+    if len(raw) >= 78 and raw[76:78].strip():
+        return raw
+    atom_name = raw[12:16].strip()
+    resname = raw[17:20].strip().upper()
+    if resname in _METAL_ELEMENTS:
+        elem = resname
+    elif atom_name.upper() in _METAL_ELEMENTS and raw.startswith("HETATM"):
+        elem = atom_name.upper()
+    else:
+        stripped = atom_name.lstrip("0123456789")
+        elem = stripped[0].upper() if stripped else "C"
+    return f"{raw.ljust(76)}{elem:>2s}"
 
 
 def _strip_solvent_pdb(
@@ -123,7 +154,7 @@ def _strip_solvent_pdb(
         if rec in {"ATOM", "HETATM"}:
             if len(raw) > 16 and raw[16] not in {" ", "A"}:
                 continue
-            if chain and len(raw) > 21 and raw[21].strip() != chain:
+            if chain and len(raw) > 21 and raw[21].strip() and raw[21].strip() != chain:
                 continue
             resname = raw[17:20].strip().upper()
             if protein_only and rec == "HETATM" and resname not in keep_resnames:
@@ -132,6 +163,7 @@ def _strip_solvent_pdb(
                 continue
             if len(raw) > 16 and raw[16] == "A":
                 raw = raw[:16] + " " + raw[17:]
+            raw = _ensure_pdb_element(raw)
             if resname == "ATP":
                 has_atp = True
             if resname == "MG":
@@ -189,19 +221,35 @@ def _ensure_mg_in_pdbqt(pdbqt_text: str, mg_pdb_lines: list[str]) -> str:
     return "\n".join(body) + "\n" + "".join(appended) + "END\n"
 
 
-def _write_atp_template_sdf(dest: Path) -> Path:
+def _detect_nucleotides_in_pdb(pdb_text: str) -> set[str]:
+    present: set[str] = set()
+    for ln in pdb_text.splitlines():
+        if ln.startswith(("ATOM", "HETATM")):
+            resname = ln[17:20].strip().upper()
+            if resname in NUCLEOTIDE_TEMPLATES:
+                present.add(resname)
+    return present
+
+
+def _write_nucleotide_template_sdf(resname: str, dest: Path) -> Path:
     from rdkit import Chem
     from rdkit.Chem import AllChem
 
-    mol = Chem.AddHs(Chem.MolFromSmiles(HU_ATP4_SMILES))
+    key = resname.upper()
+    smiles = NUCLEOTIDE_TEMPLATES[key]
+    mol = Chem.AddHs(Chem.MolFromSmiles(smiles))
     params = AllChem.ETKDGv3()
     params.randomSeed = 20260715
     AllChem.EmbedMolecule(mol, params)
-    mol.SetProp("_Name", "ATP")
+    mol.SetProp("_Name", key)
     writer = Chem.SDWriter(str(dest))
     writer.write(mol)
     writer.close()
     return dest
+
+
+def _write_atp_template_sdf(dest: Path) -> Path:
+    return _write_nucleotide_template_sdf("ATP", dest)
 
 
 def _find_mk_prepare_receptor() -> list[str]:
@@ -275,6 +323,9 @@ def prepare_receptor(
             protein_only=(state_name == "apo"),
         )
         _atomic_write_text(pdb_out, clean_pdb_text)
+        present_nucleotides = _detect_nucleotides_in_pdb(clean_pdb_text)
+        if has_atp:
+            present_nucleotides.add("ATP")
 
         cmd = _find_mk_prepare_receptor()
         with tempfile.TemporaryDirectory(prefix="cmda_receptor_") as tmp_str:
@@ -292,9 +343,12 @@ def prepare_receptor(
                 "--allow_bad_res",
             ]
             tmpl_args = list(templates or [])
-            if has_atp and not any(t.upper().startswith("ATP:") for t in tmpl_args):
-                atp_sdf = _write_atp_template_sdf(tmp_dir / "atp_hu_template.sdf")
-                tmpl_args.append(f"ATP:{atp_sdf}")
+            for nuc in sorted(present_nucleotides):
+                if not any(t.upper().startswith(f"{nuc}:") for t in tmpl_args):
+                    nuc_sdf = _write_nucleotide_template_sdf(
+                        nuc, tmp_dir / f"{nuc.lower()}_hu_template.sdf"
+                    )
+                    tmpl_args.append(f"{nuc}:{nuc_sdf}")
             if tmpl_args:
                 full_cmd.extend(["--add_templates", *tmpl_args])
 

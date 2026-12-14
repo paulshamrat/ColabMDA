@@ -33,10 +33,16 @@ SEED = int(os.environ.get("MLIP_SEED", "42"))
 PREFERRED_PLATFORM = os.environ.get("MLIP_PLATFORM", "")
 SOFTWARE_TEST = os.environ.get("SOFTWARE_TEST", "0") == "1"
 
-ML_RESNAMES = ("ATP", "MG")
+NUCLEOTIDE_RESNAMES = ("ATP", "GDP", "GTP", "ADP")
+_ENV_ML_RESNAMES = os.environ.get("MLIP_RESNAMES", "").strip()
+ML_RESNAMES = (
+    tuple(tok.strip().upper() for tok in _ENV_ML_RESNAMES.split(",") if tok.strip())
+    if _ENV_ML_RESNAMES
+    else ("ATP", "MG")
+)
 SOLVENT_RESNAMES = frozenset({"HOH", "WAT", "NA", "CL", "Na+", "Cl-"})
 GAS_CONST_KJ = 8.314462618e-3
-PHOSPHATE_O_NAMES = ("O1A", "O2A", "O1B", "O2B", "O1G", "O2G", "O3G")
+PHOSPHATE_O_NAMES = ("O1A", "O2A", "O1B", "O2B", "O3B", "O1G", "O2G", "O3G")
 THERMO_HEADER = [
     "step",
     "time_ps",
@@ -163,17 +169,27 @@ def select_ml_region(
     nonbonded_force,
     ml_resnames: tuple[str, ...] = ML_RESNAMES,
 ) -> tuple[list[int], int, dict, list[tuple[int, int]]]:
-    """Select ATP/Mg2+ ML atoms, derive net formal charge, and map active site."""
+    """Select nucleotide/Mg2+ ML atoms, derive net formal charge, and map active site."""
+    effective_resnames = ml_resnames
+    if effective_resnames == ("ATP", "MG"):
+        present_resnames = {res.name for res in topology.residues()}
+        if "ATP" not in present_resnames:
+            for cand in ("GDP", "GTP", "ADP"):
+                if cand in present_resnames:
+                    effective_resnames = (cand, "MG")
+                    break
+
     ml_atoms: list[int] = []
-    atp_by_name: dict[str, int] = {}
-    site: dict[str, object] = {"d153_od": []}
+    nuc_by_name: dict[str, int] = {}
+    site: dict[str, object] = {"d153_od": [], "ligand_resname": None}
 
     for res in topology.residues():
-        if res.name in ml_resnames:
+        if res.name in effective_resnames:
             for atom in res.atoms():
                 ml_atoms.append(atom.index)
-                if res.name == "ATP":
-                    atp_by_name[atom.name] = atom.index
+                if res.name in NUCLEOTIDE_RESNAMES:
+                    nuc_by_name[atom.name] = atom.index
+                    site["ligand_resname"] = res.name
                 elif res.name == "MG" and atom.name == "MG":
                     site["mg"] = atom.index
         elif str(res.id) == "42" and res.name == "LYS":
@@ -190,12 +206,12 @@ def select_ml_region(
                     site["d153_od"].append(atom.index)
 
     if not ml_atoms:
-        raise ValueError(f"No ML residues matching {ml_resnames} found in topology")
+        raise ValueError(f"No ML residues matching {effective_resnames} found in topology")
 
     for pname in ("PA", "PB", "PG"):
-        if pname in atp_by_name:
-            site[pname.lower()] = atp_by_name[pname]
-    site["o_phos"] = [atp_by_name[name] for name in PHOSPHATE_O_NAMES if name in atp_by_name]
+        if pname in nuc_by_name:
+            site[pname.lower()] = nuc_by_name[pname]
+    site["o_phos"] = [nuc_by_name[name] for name in PHOSPHATE_O_NAMES if name in nuc_by_name]
 
     charge_sum = sum(
         nonbonded_force.getParticleParameters(idx)[0].value_in_unit(_elementary_charge())
@@ -697,9 +713,10 @@ def _merge_and_analyze(
 
     u = mda.Universe(str(paths["merged_pdb"]), str(paths["merged_dcd"]))
     ref = mda.Universe(str(paths["merged_pdb"]))
+    lig_name = str(bundle["site"].get("ligand_resname") or "ATP")
     ca, ref_ca = u.select_atoms("name CA"), ref.select_atoms("name CA")
-    atp = u.select_atoms("resname ATP and not name H*")
-    ref_atp = ref.select_atoms("resname ATP and not name H*")
+    atp = u.select_atoms(f"resname {lig_name} and not name H*")
+    ref_atp = ref.select_atoms(f"resname {lig_name} and not name H*")
     ref_ca_pos = ref_ca.positions - ref_ca.center_of_mass()
     ref_atp_pos = ref_atp.positions - ref_ca.center_of_mass() if len(ref_atp) else np.empty((0, 3))
 
@@ -748,6 +765,7 @@ def _merge_and_analyze(
     summary_text = "\n".join(
         [
             f"model={model_name}",
+            f"ligand={lig_name}",
             f"platform={bundle['platform'].getName()}",
             f"ml_atoms={len(bundle['ml_atoms'])}",
             f"ml_charge={bundle['ml_charge']}",
@@ -765,42 +783,67 @@ def _merge_and_analyze(
     )
     atomic_write_text(paths["summary_txt"], summary_text + "\n")
 
-    # Figure 1: Temperature, C-alpha RMSD, and ATP heavy-atom RMSD
+    # Figure 1: Temperature, C-alpha RMSD, and nucleotide heavy-atom RMSD
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.0))
     axes[0].plot(thermo_df["time_ps"], thermo_df["temp_K"], lw=1.4, color="#2563eb")
     axes[0].axhline(300.0, color="#ef4444", ls="--", lw=1.0, label="Target 300 K")
     axes[0].set(xlabel="Time (ps)", ylabel="Temperature (K)", title="NVT Temperature")
     axes[0].legend(fontsize=8)
     axes[1].plot(rmsd_df["time_ps"], rmsd_df["ca_rmsd_nm"], lw=1.5, color="#1e293b")
-    axes[1].set(xlabel="Time (ps)", ylabel="CA RMSD (nm)", title="CDKL5 Backbone CA RMSD")
+    axes[1].set(xlabel="Time (ps)", ylabel="CA RMSD (nm)", title="Backbone CA RMSD")
     axes[2].plot(rmsd_df["time_ps"], rmsd_df["atp_rmsd_nm"], lw=1.5, color="#0f766e")
-    axes[2].set(xlabel="Time (ps)", ylabel="ATP RMSD (nm)", title="ATP Pocket Stability")
+    axes[2].set(
+        xlabel="Time (ps)", ylabel=f"{lig_name} RMSD (nm)", title=f"{lig_name} Pocket Stability"
+    )
     fig.tight_layout()
     fig.savefig(paths["fig_thermo_rmsd"], dpi=300)
     plt.close(fig)
 
-    # Figure 2: Mg2+ to ATP phosphorus coordination
+    # Figure 2: Mg2+ to nucleotide phosphate coordination
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.0))
-    for ax, col, label in zip(
-        axes,
-        ("mg_pa_nm", "mg_pb_nm", "mg_pg_nm"),
-        ("Mg2+ - P_alpha", "Mg2+ - P_beta", "Mg2+ - P_gamma"),
-    ):
+    has_pg = thermo_df["mg_pg_nm"].notna().any()
+    mg_panels = (
+        (
+            ("mg_pa_nm", "Mg2+ - P_alpha"),
+            ("mg_pb_nm", "Mg2+ - P_beta"),
+            ("mg_pg_nm", "Mg2+ - P_gamma"),
+        )
+        if has_pg
+        else (
+            ("mg_pa_nm", "Mg2+ - P_alpha"),
+            ("mg_pb_nm", "Mg2+ - P_beta"),
+            ("mg_min_o_atp_nm", f"Mg2+ - {lig_name} O (min)"),
+        )
+    )
+    for ax, (col, label) in zip(axes, mg_panels):
         ax.plot(thermo_df["time_ps"], thermo_df[col], lw=1.4, color="#2563eb")
         ax.set(xlabel="Time (ps)", ylabel="Distance (nm)", title=label)
     fig.tight_layout()
     fig.savefig(paths["fig_mg_coord"], dpi=300)
     plt.close(fig)
 
-    # Figure 3: Active-site coordination & catalytic salt bridge
+    # Figure 3: Active-site coordination & ML geometry stability
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.0))
-    for ax, col, label in zip(
-        axes,
-        ("mg_min_o_atp_nm", "mg_d153_od_nm", "k42_e60_nz_cd_nm"),
-        ("Mg2+ - ATP O", "Mg2+ - D153 OD", "K42 NZ - E60 CD"),
-    ):
-        ax.plot(thermo_df["time_ps"], thermo_df[col], lw=1.5, color="#7c3aed")
-        ax.set(xlabel="Time (ps)", ylabel="Distance (nm)", title=label)
+    has_kinase_site = (
+        thermo_df["mg_d153_od_nm"].notna().any() and thermo_df["k42_e60_nz_cd_nm"].notna().any()
+    )
+    if has_kinase_site:
+        for ax, col, label in zip(
+            axes,
+            ("mg_min_o_atp_nm", "mg_d153_od_nm", "k42_e60_nz_cd_nm"),
+            (f"Mg2+ - {lig_name} O", "Mg2+ - D153 OD", "K42 NZ - E60 CD"),
+        ):
+            ax.plot(thermo_df["time_ps"], thermo_df[col], lw=1.5, color="#7c3aed")
+            ax.set(xlabel="Time (ps)", ylabel="Distance (nm)", title=label)
+    else:
+        axes[0].plot(thermo_df["time_ps"], thermo_df["mg_min_o_atp_nm"], lw=1.5, color="#7c3aed")
+        axes[0].set(xlabel="Time (ps)", ylabel="Distance (nm)", title=f"Mg2+ - {lig_name} O")
+        axes[1].plot(thermo_df["time_ps"], thermo_df["max_atp_bond_nm"], lw=1.5, color="#0f766e")
+        axes[1].set(
+            xlabel="Time (ps)", ylabel="Bond length (nm)", title=f"Max {lig_name} Covalent Bond"
+        )
+        axes[2].plot(rmsd_df["time_ps"], rmsd_df["ca_rg_nm"], lw=1.5, color="#1e293b")
+        axes[2].set(xlabel="Time (ps)", ylabel="Rg (nm)", title="Backbone Radius of Gyration")
     fig.tight_layout()
     fig.savefig(paths["fig_active_site"], dpi=300)
     plt.close(fig)

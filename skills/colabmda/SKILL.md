@@ -100,18 +100,24 @@ Run stages in order from the project root (`--state` is typically `apo` or `atpm
 
 ## 4. Hybrid ML/MM (`MACE-Polar`) Workflow
 
-Requires completed classical `prep` (`system.prmtop`, `system.inpcrd`) and `eq` (`eq/npt.state.xml` or `eq/state.xml`), plus the `mlip` conda environment (`src/colabmda/mlip/setup.sh`). Execute `python -m colabmda.mlip.mlip --help` inside `conda activate mlip` for active-site ML/MM flags.
+Requires completed classical `prep` (`system.prmtop`, `system.inpcrd`) and `eq` (`eq/npt.state.xml`), plus the `mlip` conda environment (`src/colabmda/mlip/setup.sh`). Auto-detects `ATP`/`GDP`/`GTP`/`ADP` + `MG` and derives formal charge dynamically (`GDP³⁻ + Mg²⁺ = -1`, `ATP⁴⁻ + Mg²⁺ = -2`):
+
+```bash
+MLIP_STATE=gdp_1mg MLIP_VARIANT=WT python -m colabmda.mlip.mlip
+# Quick verification (~1-2 min):
+SOFTWARE_TEST=1 MLIP_STATE=gdp_1mg MLIP_VARIANT=WT python -m colabmda.mlip.mlip
+```
 
 ## 5. Small-Molecule GPU Virtual Screening (`cmda screen`)
 
 Uses an isolated user-level `screen` environment (`src/colabmda/screen/setup.sh`: `unidock`, `rdkit`, `meeko`, `colabmda`, optional `WITH_GNINA=1`). CPU stages (`dataset`, `prep`, `box`, `collect`) require zero GPU; only `dock` uses a GPU with automatic chunk resume:
 
 ```bash
-cmda screen box --state apo --variant WT --site switch2 --residues 12,61,68,95,96,99 --size 26
-cmda screen dataset --name smoke_lib --preset smoke
-cmda screen prep --name smoke_lib --profile drug-like --chunk-size 250
-cmda screen dock --state apo --variant WT --site switch2 --library smoke_lib --search-mode balance
-cmda screen collect --state apo --variant WT --site switch2 --library smoke_lib --top-k 20
+cmda screen box --state gdp_1mg --variant WT --site switch2 --residues 12,61,68,95,96,99 --size 26
+cmda screen dataset --name zinc20_eeaa --url https://files.docking.org/2D/EE/EEAA.smi --purchasability in_stock --limit 1000
+cmda screen prep --name zinc20_eeaa --profile drug-like --chunk-size 250
+cmda screen dock --state gdp_1mg --variant WT --site switch2 --library zinc20_eeaa --search-mode balance
+cmda screen collect --state gdp_1mg --variant WT --site switch2 --library zinc20_eeaa --top-k 20 --medchem-only --diverse
 ```
 
 Portable local/HPC wrapper: `examples/screen/screen.sh` (runs locally with `bash` or on HPC with `sbatch`).
