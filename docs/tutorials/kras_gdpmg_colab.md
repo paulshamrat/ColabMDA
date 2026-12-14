@@ -10,39 +10,28 @@ Outputs are shown after each stage. The complete directory tree is collapsed at 
 
 ---
 
-## 1. Connect to Google Colab
+## 1. Choose Where to Run
 
-### Browser-only option
+- **Local Linux / WSL2 / HPC GPU:** Skip straight to **Section 2** and run everything directly in your terminal (or Slurm GPU allocation).
+- **Google Colab (Browser terminal):** Open [Google Colab](https://colab.research.google.com/), select a GPU (`T4` or better) under **Runtime → Change runtime type**, mount Google Drive from the **Files** panel, open the **Terminal** panel, and go to **Section 2**.
+- **Google Colab (CLI option from your computer):** Use Sections 1.1 and 1.2 below to launch and connect to a Colab GPU terminal.
 
-You can run this tutorial entirely in your browser without installing WSL2 or local software.
-
-1. Open [Google Colab](https://colab.research.google.com/) and create a notebook.
-2. Select a GPU (`T4` or better) under **Runtime → Change runtime type** and connect to the runtime.
-3. Mount Google Drive from the **Files** panel, approve access, and open the **Terminal** panel.
-4. Skip Sections 1.1 and 1.2. Continue with **Section 2: Cloud Environment Setup**, running its commands in the browser's Colab terminal.
-
-Results stay on Google Drive. Local downloading and PyMOL viewing in Section 8 are optional.
-
-### 1.1. Local Setup (CLI option)
-Run this one-time setup in your local terminal on **Linux (Ubuntu)** or Windows via **[WSL2](https://learn.microsoft.com/en-us/windows/wsl/install)** (skip `sudo apt-get` if `git`, `curl`, and `wget` are already installed—`setup.sh` runs entirely at the user level without `sudo`):
+### 1.1. One-Time Local CLI Setup (Colab CLI Option Only)
+Run once on your local Linux or [WSL2](https://learn.microsoft.com/en-us/windows/wsl/install) terminal *(only on fresh Ubuntu/WSL2 if `git` or `curl` is missing: `sudo apt-get update && sudo apt-get install -y git curl wget ca-certificates`)*:
 
 ```bash
-# 1. Install required system tools if missing (Ubuntu/WSL2 only; skip on HPC/standard Linux):
-sudo apt-get update
-sudo apt-get install -y git curl wget ca-certificates
-
-# 2. Install cmda, OpenMM, AmberTools, PyMOL, and google-colab-cli:
+# 1. Install cmda, OpenMM, AmberTools, PyMOL, and google-colab-cli (user-level in ~/miniforge3):
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh)"
 
-# 3. Activate the environment in this terminal:
+# 2. Activate the environment in this terminal:
 source ~/miniforge3/etc/profile.d/conda.sh
 conda activate cmda
 
-# 4. Log in to Google Colab (one-time browser authorization):
+# 3. Log in to Google Colab (one-time browser authorization):
 colab sessions
 ```
 
-### 1.2. Launch Cloud GPU (CLI option)
+### 1.2. Launch Cloud GPU (Colab CLI Option Only)
 Once logged in, provision a Google Colab GPU instance and enter the remote terminal:
 
 ```bash
@@ -58,25 +47,42 @@ colab ssh -s cmda
 
 ---
 
-## 2. Cloud Environment Setup
+## 2. Environment Setup & Project Folder
 
-In the **browser terminal** or **CLI terminal**, run the ColabMDA installer and navigate to your persistent **`kras-example`** project folder on Google Drive:
+### 2.1. Install & Activate (Same on Colab, Local Linux & HPC)
+
+Run once on the machine where you will execute simulations *(skip Step 1 if `cmda` is already installed on this machine)*:
 
 ```bash
-# 1. Install the simulation environment (pass KEY_MODELLER only if building models on Colab):
+# 1. Install the simulation environment (user-level, no sudo; pass KEY_MODELLER only if building models here):
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh)"
 
 # 2. Activate environment:
-source ~/miniforge3/etc/profile.d/conda.sh
+source "${COLABMDA_CONDA_ROOT:-$HOME/miniforge3}/etc/profile.d/conda.sh"
 conda activate cmda
+```
 
-# 3. Navigate to your persistent project folder on Google Drive:
+> [!TIP]
+> - **Modeller Key:** If you already built canonical `WT.pdb` and `G12D.pdb` under `data/apo/structure/P01116_4LDJ/variants/` in [Tutorial 01](kras_apo_colab.md), **no Modeller license key is needed**—jump straight to **Section 3.2 (`cmda assemble`)**. Otherwise, register for a free academic key ([here](https://salilab.org/modeller/registration.html)) and run Section 3.1.
+> - **HPC Storage:** Keep Conda in persistent storage (`~/miniforge3` by default; if `$HOME` quota is small, set `export COLABMDA_CONDA_ROOT=/your/persistent/path/miniforge3` before running `setup.sh` — avoid purged scratch for software installs).
+
+### 2.2. Create & Enter Your Project Folder
+
+`cmda` writes `data/` and `logs/` inside whichever folder you `cd` into. Copy the block matching your platform:
+
+**On Google Colab (with Drive mounted):**
+
+```bash
 mkdir -p /content/drive/MyDrive/research/projects/kras-example
 cd /content/drive/MyDrive/research/projects/kras-example
 ```
 
-> [!TIP]
-> **Modeller Key:** If you have already built canonical `WT.pdb` and `G12D.pdb` under `data/apo/structure/P01116_4LDJ/variants/` in [Tutorial 01](kras_apo_colab.md), **no Modeller license key is needed** for this tutorial—jump straight to **Section 3.2 (`cmda assemble`)**. Otherwise, register for a free academic key ([here](https://salilab.org/modeller/registration.html)) and run `cmda fetch` + `cmda model` in Section 3.1.
+**On Local Linux / WSL2 / HPC** *(replace with any path you prefer, e.g. `/project/.../kras-example` or `/scratch/$USER/kras-example`)*:
+
+```bash
+mkdir -p ~/research/projects/kras-example
+cd ~/research/projects/kras-example
+```
 
 ---
 
