@@ -250,6 +250,73 @@ def test_sim_positional_stage_argument(monkeypatch):
     assert code == 0
 
 
+def test_sim_research_verify_prepared_receives_holo_spec(monkeypatch, tmp_path):
+    import argparse
+    from unittest.mock import MagicMock
+
+    from colabmda.cli import _dispatch_sim
+    from colabmda.core.logs import StageLog
+    from colabmda.core.workflow import verify_prepared
+
+    seen = {}
+
+    def capture_verify(folder, spec=None):
+        seen["folder"] = folder
+        seen["spec"] = spec
+        return {}
+
+    monkeypatch.setattr("colabmda.core.workflow.verify_prepared", capture_verify)
+    monkeypatch.setattr("colabmda.openmm.commands.openmm_em", lambda *a, **k: None)
+
+    args = argparse.Namespace(
+        root=str(tmp_path),
+        state="gdp_1mg",
+        variant="WT",
+        stage_pos="em",
+        stage="em",
+        engine="openmm",
+        replica="r1",
+        total_ns=1.0,
+        traj_interval=10.0,
+        checkpoint_ps=1000.0,
+        steps=None,
+        equil_time=100.0,
+        protocol="staged",
+        software_test=False,
+    )
+    mock_paths = MagicMock()
+    mock_paths.state_dir = tmp_path / "data" / "gdp_1mg"
+    mock_paths.prepared_prmtop.return_value.exists.return_value = True
+    mock_paths.prepared_inpcrd.return_value.exists.return_value = True
+    mock_paths.eq_dir.return_value = tmp_path / "data" / "gdp_1mg" / "simulation" / "WT" / "eq"
+    mock_paths.prep_dir.return_value = tmp_path / "data" / "gdp_1mg" / "simulation" / "WT" / "prep"
+    mock_paths.model_pdb.return_value.exists.return_value = False
+    monkeypatch.setattr("colabmda.core.project.ProjectPaths", lambda *a, **k: mock_paths)
+
+    assert _dispatch_sim(args) == 0
+    assert seen["spec"] is not None
+    assert seen["spec"].ligand == "GDP"
+    assert seen["spec"].ions == {"MG": 1}
+
+    # Also verify verify_prepared infers gdp_1mg spec from canonical path when spec=None.
+    prep_dir = tmp_path / "data" / "gdp_1mg" / "simulation" / "WT" / "prep"
+    prep_dir.mkdir(parents=True, exist_ok=True)
+    for fname in ("model.pdb", "solvated.pdb", "system.prmtop", "system.inpcrd"):
+        (prep_dir / fname).write_text("fixture\n", encoding="utf-8")
+    StageLog(prep_dir, "PREP_DONE").write_text("ok\n")
+    inferred = {}
+
+    def fake_check_topology(folder, spec=None, save_receipt=False):
+        inferred["spec"] = spec
+        return {}
+
+    monkeypatch.setattr("colabmda.core.proteins.check_topology", fake_check_topology)
+    verify_prepared(prep_dir)
+    assert inferred["spec"] is not None
+    assert inferred["spec"].ligand == "GDP"
+    assert inferred["spec"].ions == {"MG": 1}
+
+
 def test_structure_target_dir_resolution(tmp_path):
     from colabmda.core.project import ProjectPaths
 

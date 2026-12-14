@@ -555,7 +555,7 @@ def _dispatch_sim(args) -> int:
     if paths.state_dir is not None and not software_test:
         from colabmda.core.workflow import verify_prepared
 
-        verify_prepared(paths.prep_dir(spec))
+        verify_prepared(paths.prep_dir(spec), spec)
 
     for stage in stages:
         print(f"\n[SIM] Executing stage: {stage.upper()} for {spec.state_tag}/{spec.variant}")
