@@ -4,6 +4,14 @@ All notable changes to **ColabMDA** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.5.3] - 2026-12-14 (Fix Holo Research Equilibration & MD Topology Verification)
+
+### Fixed
+- **Holo Research `cmda sim eq` / `cmda sim md` Verification (`src/colabmda/cli.py`, `src/colabmda/core/workflow.py`)**: Fixed `_dispatch_sim` omitting `spec` when calling `verify_prepared(paths.prep_dir(spec), spec)`, which caused non-`--software-test` research runs on holo states (`gdp_1mg`, `atpmg`, `adp_1mg`, `gtp_1mg`) to fail with `ValueError: Wrong prepared nucleotide/ion composition`. Added automatic state inference fallback in `verify_prepared` and regression test coverage.
+- **Cross-Platform Tutorial Setup**: Separated Google Colab vs. Local Linux / WSL2 / HPC project folder blocks across all four flagship KRAS tutorials and removed `sudo apt-get` from default copy-paste setup commands.
+
+---
+
 ## [v0.5.2] - 2026-12-14 (Unified KRAS 4LDJ Tutorials: Apo MD, GDP–Mg²⁺ Holo MD, Real ZINC20 Screening & Hybrid ML/MM)
 
 ### Added

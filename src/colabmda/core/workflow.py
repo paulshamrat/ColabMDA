@@ -795,5 +795,12 @@ def verify_prepared(folder, spec=None):
         except Exception:
             pass
     from colabmda.core.proteins import check_topology
+    from colabmda.core.taxonomy import SystemSpec
+
+    if spec is None:
+        # Infer state from canonical data/<state>/simulation/<variant>/prep path if possible.
+        parts = folder.resolve().parts
+        if len(parts) >= 4 and parts[-1] == "prep" and parts[-3] == "simulation":
+            spec = SystemSpec.from_tag(parts[-4], variant=parts[-2])
 
     return check_topology(folder, spec=spec, save_receipt=False)
