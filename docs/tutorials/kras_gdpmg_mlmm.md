@@ -34,18 +34,21 @@ colab ssh -s mlip
 
 ---
 
-## 2. Environment Setup
+## 2. Environment Setup & Project Folder
 
 `src/colabmda/mlip/setup.sh` creates an isolated user-level **`mlip`** conda environment with CUDA-matched **OpenMM**, **OpenMM-Torch**, **OpenMM-ML**, **MACE**, and **MDAnalysis**, without modifying your existing `cmda` or `screen` environments:
 
 ```bash
-# 1. Install the standalone MLIP environment (works on Colab T4, local RTX, and HPC GPUs):
+# 1. Install the standalone MLIP environment (skip if already installed on this machine):
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/src/colabmda/mlip/setup.sh)"
 
 # 2. Activate the environment in this terminal:
-source ~/miniforge3/etc/profile.d/conda.sh
+source "${COLABMDA_CONDA_ROOT:-$HOME/miniforge3}/etc/profile.d/conda.sh"
 conda activate mlip
 ```
+
+> [!NOTE]
+> **HPC Storage:** Keep Conda in persistent storage (`~/miniforge3` by default; if `$HOME` quota is small, set `export COLABMDA_CONDA_ROOT=/your/persistent/path/miniforge3` before running `setup.sh` — avoid purged scratch for software installs).
 
 ---
 
@@ -59,10 +62,18 @@ Hybrid ML/MM starts directly from the equilibrated classical `gdp_1mg` box built
 > [!NOTE]
 > Running classical production MD (`cmda sim md`) is **optional** before running `mlip.py`. Only `cmda prep` and 24-stage classical `cmda sim eq` (`eq/npt.state.xml`) are required.
 
-Navigate to your **`kras-example`** project folder:
+Navigate to the **`kras-example`** project folder where you ran Tutorial 02:
+
+**On Google Colab (with Drive mounted):**
 
 ```bash
 cd /content/drive/MyDrive/research/projects/kras-example
+```
+
+**On Local Linux / WSL2 / HPC** *(or `cd` into your chosen project path)*:
+
+```bash
+cd ~/research/projects/kras-example
 ```
 
 ---

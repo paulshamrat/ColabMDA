@@ -28,10 +28,10 @@ AI and coding-agent references are in [llms.txt](llms.txt) and
 
 | # | Tutorial | Workflow | Platform |
 | :---: | :--- | :--- | :--- |
-| 01 | [Protein in Water](docs/tutorials/kras_apo_colab.md) | KRAS (`4LDJ`, WT vs G12D) Apo structure fetching, modeling, 24-stage equilibration, chunked MD, and comparative trajectory analysis | Google Colab |
-| 02 | [Protein–Cofactor in Water](docs/tutorials/kras_gdpmg_colab.md) | KRAS (`4LDJ`, WT vs G12D) Holo `GDP–Mg²⁺` assembly, Hu 2024 quantum nucleotide parameterization + CMAP, equilibration, MD, and analysis | Google Colab |
+| 01 | [Protein in Water](docs/tutorials/kras_apo_colab.md) | KRAS (`4LDJ`, WT vs G12D) Apo structure fetching, modeling, 24-stage equilibration, chunked MD, and comparative trajectory analysis | Google Colab / Local / HPC |
+| 02 | [Protein–Cofactor in Water](docs/tutorials/kras_gdpmg_colab.md) | KRAS (`4LDJ`, WT vs G12D) Holo `GDP–Mg²⁺` assembly, Hu 2024 quantum nucleotide parameterization + CMAP, equilibration, MD, and analysis | Google Colab / Local / HPC |
 | 03 | [Small-Molecule GPU Virtual Screening](docs/tutorials/kras_gdpmg_screening.md) | User-level CPU dataset prep (real ZINC20 `in-stock` / commercial / custom), chunked single-GPU Uni-Dock screening on KRAS `GDP–Mg²⁺` Switch-II with disconnect auto-resume, optional GNINA rescoring, and vendor order sheets | Google Colab / Local / HPC |
-| 04 | [Protein–Ligand Hybrid ML/MM](docs/tutorials/kras_gdpmg_mlmm.md) | Hybrid ML/MM simulation in explicit water using `MACE-Polar` for the KRAS `GDP³⁻ + Mg²⁺` active site (charge `-1`) and classical AMBER MM for the remaining system | Google Colab / Local GPU |
+| 04 | [Protein–Ligand Hybrid ML/MM](docs/tutorials/kras_gdpmg_mlmm.md) | Hybrid ML/MM simulation in explicit water using `MACE-Polar` for the KRAS `GDP³⁻ + Mg²⁺` active site (charge `-1`) and classical AMBER MM for the remaining system | Google Colab / Local / HPC |
 
 ## 2. Workflow overview
 
@@ -50,7 +50,7 @@ local inspection. The simulation engine also supports workstation and HPC use.
 <summary><b>📁 View Standard Project Directory Layout</b></summary>
 
 ```text
-research/projects/kras-example/          # Working project, separate from the tool repository
+<PROJECT_DIR>/                           # Any folder you choose (e.g. ~/research/projects/kras-example on Linux/HPC, or /content/drive/MyDrive/research/projects/kras-example on Colab)
 ├── data/
 │   ├── libraries/                      # Shared CPU-prepared screening libraries (ZINC20, commercial, custom)
 │   │   └── zinc20_eeaa/                # raw/, normalized/, chunks/ (250-ligand PDBQT archives)
