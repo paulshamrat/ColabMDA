@@ -1,5 +1,8 @@
 # KRAS (4LDJ) Apo State Small-Molecule Screening: Google Colab Walkthrough
 
+> [!NOTE]
+> **Updated Flagship Screening Tutorial:** For the unified KRAS **GDP–$\text{Mg}^{2+}$ Holo** screening walkthrough using a real purchasable **ZINC20 in-stock library** (`EEAA.smi`), see [Tutorial 03: KRAS (4LDJ) Small-Molecule GPU Virtual Screening](kras_gdpmg_screening.md). This Apo walkthrough remains available for unliganded receptor screening.
+
 This tutorial provides a streamlined single-GPU virtual screening walkthrough for the **Apo state** of the **KRAS GTPase** (UniProt **P01116**, PDB **4LDJ** Chain A, **WT** and optional **G12D**, Switch-II pocket around residues **12, 61, 68, 95, 96, 99**), using **Uni-Dock** on a Google Colab T4 GPU with optional **GNINA** CNN rescoring.
 
 Run the workflow on a **Google Colab cloud GPU** using either the browser terminal or the `colab` CLI. Libraries, receptor boxes, chunked docking archives, and ranked deliverables are saved to **Google Drive** under **`kras-example`** (continuing [Tutorial 01](kras_apo_colab.md)) so any Colab disconnect resumes seamlessly with one command. The exact same `cmda screen` commands also run at the user level (no `sudo` required) on local Linux/WSL2 GPUs (`bash examples/screen/screen.sh`) and HPC clusters (`sbatch examples/screen/screen.sh`).

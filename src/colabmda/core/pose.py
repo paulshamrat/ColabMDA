@@ -1,4 +1,4 @@
-"""Public homologous ATP/Mg transfer with fixed-backbone pocket relaxation."""
+"""Public homologous nucleotide/Mg transfer with fixed-backbone pocket relaxation."""
 
 import copy
 import json
@@ -75,13 +75,23 @@ def fit_donor(target, donor, observed, core):
     return rotation, translation, record
 
 
-def minimum_distance(chain):
+NUCLEOTIDE_SPECS: dict[str, dict[str, int]] = {
+    "ATP": {"heavy": 31, "amber": 43},
+    "ADP": {"heavy": 27, "amber": 39},
+    "GDP": {"heavy": 28, "amber": 40},
+    "GTP": {"heavy": 32, "amber": 44},
+}
+
+
+def minimum_distance(chain, ligand_name: str = "ATP"):
     protein = np.array([a.coord for r in chain if r.id[0] == " " for a in r if a.element != "H"])
-    ligand = np.array([a.coord for r in chain if r.resname == "ATP" for a in r if a.element != "H"])
+    ligand = np.array(
+        [a.coord for r in chain if r.resname == ligand_name for a in r if a.element != "H"]
+    )
     return float(np.linalg.norm(protein[:, None] - ligand, axis=2).min())
 
 
-def relax_pocket(model, folder, chain_id):
+def relax_pocket(model, folder, chain_id, state_tag: str = "atpmg", ligand_name: str = "ATP"):
     """Minimize pocket sidechains only; donor pose and protein backbone stay fixed.
 
     This is local model preparation in vacuum, not equilibration or docking.
@@ -100,7 +110,7 @@ def relax_pocket(model, folder, chain_id):
     writer.save(str(source))
     terminate_components(source)
     top, crd = folder / "pocket.prmtop", folder / "pocket.inpcrd"
-    script = generate_tleap_script(SystemSpec.from_tag("atpmg"), source, top, crd, solvate=False)
+    script = generate_tleap_script(SystemSpec.from_tag(state_tag), source, top, crd, solvate=False)
     rc, log = run_tleap(script, folder, keep_script=True)
     (folder / "leap.log").write_text(log)
     if rc or not top.is_file() or not crd.is_file():
@@ -113,10 +123,11 @@ def relax_pocket(model, folder, chain_id):
     residues = list(topology.topology.residues())
     if len(residues) != len(protein) + 2:
         raise ValueError("Unexpected pocket topology residue count")
-    ligand_ids = [a.index for a in atoms if a.residue.name == "ATP"]
+    expected_amber = NUCLEOTIDE_SPECS[ligand_name]["amber"]
+    ligand_ids = [a.index for a in atoms if a.residue.name == ligand_name]
     mg_ids = [a.index for a in atoms if a.residue.name == "MG"]
-    if len(ligand_ids) != 43 or len(mg_ids) != 1:
-        raise ValueError("Pocket topology must contain ATP43 and one Mg")
+    if len(ligand_ids) != expected_amber or len(mg_ids) != 1:
+        raise ValueError(f"Pocket topology must contain {ligand_name}{expected_amber} and one Mg")
     backbone = {"N", "CA", "C", "O", "OXT", "H", "H1", "H2", "H3", "HA", "HA2", "HA3"}
     selected = set()
     for i, residue in enumerate(residues[: len(protein)]):
@@ -158,7 +169,7 @@ def relax_pocket(model, folder, chain_id):
             atom.coord = result[lookup[atom.name]] * 10
     del context, integrator
     return dict(
-        method="Amber ff19SB/ATP-B3/OPC Li-Merz12-6; vacuum local minimization; no dynamics",
+        method=f"Amber ff19SB/{ligand_name}-B3/OPC Li-Merz12-6; vacuum local minimization; no dynamics",
         selected_atoms=len(selected),
         pocket_radius_angstrom=5.0,
         backbone_and_cofactors_fixed=True,
@@ -177,8 +188,14 @@ def assemble_public(args):
         raise ValueError("Public donor must be a four-character archive ID")
     if not re.fullmatch(r"WT|[A-Z][1-9][0-9]*[A-Z]", args.variant):
         raise ValueError("Invalid variant")
-    if args.state != "atpmg":
-        raise ValueError("Public ATP/Mg transfer requires --state atpmg")
+    spec = SystemSpec.from_tag(args.state or "")
+    if spec.ligand not in NUCLEOTIDE_SPECS or spec.ions != {"MG": 1}:
+        raise ValueError(
+            "Public nucleotide/Mg transfer requires a 1-Mg nucleotide state "
+            "(e.g. --state atpmg, --state gdp_1mg, --state adp_1mg, or --state gtp_1mg)"
+        )
+    ligand_name = str(spec.ligand)
+    state_name = "atpmg" if args.state in {"atp_mg", "atpmg", "atp_1mg"} else spec.state_tag
     if any(
         getattr(args, name, None)
         for name in ["receptor", "reference", "ligand", "ions", "mapping", "out"]
@@ -203,7 +220,7 @@ def assemble_public(args):
         if "uniprot" in inputs and "pdb" in inputs
         else None
     )
-    paths = ProjectPaths(resolve_project_root(args.root), state="atpmg", target=target_tag)
+    paths = ProjectPaths(resolve_project_root(args.root), state=state_name, target=target_tag)
     parent = (
         paths.structure_dir / "variants" / args.variant
         if (paths.structure_dir / "variants").exists()
@@ -270,10 +287,10 @@ def assemble_public(args):
                 raise ValueError(
                     "Existing assembly inputs/outputs differ; preserved for inspection"
                 )
-            print("Reused verified public ATP/Mg assembly")
+            print(f"Reused verified public {ligand_name}/Mg assembly")
             return 0
         elif marker.is_file():
-            print("Reused verified public ATP/Mg assembly")
+            print(f"Reused verified public {ligand_name}/Mg assembly")
             return 0
         else:
             raise ValueError("Existing assembly inputs/outputs differ; preserved for inspection")
@@ -281,7 +298,7 @@ def assemble_public(args):
     fetch(
         SimpleNamespace(
             root=str(paths.root),
-            state="atpmg",
+            state=state_name,
             pdb_id=inputs["pdb"],
             uniprot_id=inputs["uniprot"],
             chain=inputs["chain"],
@@ -296,7 +313,7 @@ def assemble_public(args):
     if receptor.exists() and receptor.read_bytes() != source.read_bytes():
         raise ValueError("Different existing state protein preserved")
     receptor.write_bytes(source.read_bytes())
-    check(SimpleNamespace(root=str(paths.root), state="atpmg", variant=args.variant, model=None))
+    check(SimpleNamespace(root=str(paths.root), state=state_name, variant=args.variant, model=None))
     model = PDBParser(QUIET=True).get_structure("target", source)
     donor_dir = paths.structure_dir / "donors" / args.template.upper()
     donor_dir.mkdir(parents=True, exist_ok=True)
@@ -305,19 +322,23 @@ def assemble_public(args):
         raise ValueError("Requested donor chain absent")
     chain = model[0][args.chain]
     donor_chain = donor[0][args.chain]
-    components = [copy.deepcopy(r) for r in donor_chain if r.resname in {"ATP", "MG"}]
-    if [r.resname for r in components].count("ATP") != 1 or [r.resname for r in components].count(
-        "MG"
-    ) != 1:
-        raise ValueError("Donor chain must have exactly one ATP and one Mg")
-    atp = next(r for r in components if r.resname == "ATP")
+    components = [copy.deepcopy(r) for r in donor_chain if r.resname in {ligand_name, "MG"}]
+    if [r.resname for r in components].count(ligand_name) != 1 or [
+        r.resname for r in components
+    ].count("MG") != 1:
+        raise ValueError(f"Donor chain must have exactly one {ligand_name} and one Mg")
+    nuc = next(r for r in components if r.resname == ligand_name)
     mg = next(r for r in components if r.resname == "MG")
-    oxygens = [a.coord for a in atp if a.element == "O"]
-    if len([a for a in atp if a.element != "H"]) != 31 or len(list(mg)) != 1:
-        raise ValueError("Donor ATP/Mg composition mismatch")
+    # Strip crystallographic/mmCIF hydrogens on the nucleotide so tleap assigns canonical prepi H names.
+    for h_id in [a.id for a in list(nuc) if a.element == "H"]:
+        nuc.detach_child(h_id)
+    oxygens = [a.coord for a in nuc if a.element == "O"]
+    expected_heavy = NUCLEOTIDE_SPECS[ligand_name]["heavy"]
+    if len([a for a in nuc if a.element != "H"]) != expected_heavy or len(list(mg)) != 1:
+        raise ValueError(f"Donor {ligand_name}/Mg composition mismatch")
     mg_distance = float(np.linalg.norm(np.array(oxygens) - next(iter(mg)).coord, axis=1).min())
     if not 1.5 <= mg_distance <= 3.0:
-        raise ValueError("Donor Mg lacks an ATP oxygen contact at 1.5-3 A")
+        raise ValueError(f"Donor Mg lacks a {ligand_name} oxygen contact at 1.5-3 A")
     res_json = (
         apo / "residues.json" if (apo / "residues.json").exists() else apo / "mapping/residues.json"
     )
@@ -351,13 +372,23 @@ def assemble_public(args):
         for atom in residue:
             atom.coord = atom.coord @ rotation + translation
         chain.add(residue)
-    before = minimum_distance(chain)
+    before = minimum_distance(chain, ligand_name=ligand_name)
     relaxation = (
-        relax_pocket(model, parent / "relaxation", args.chain) if args.relax_sidechains else None
+        relax_pocket(
+            model,
+            parent / "relaxation",
+            args.chain,
+            state_tag=state_name,
+            ligand_name=ligand_name,
+        )
+        if args.relax_sidechains
+        else None
     )
-    after = minimum_distance(chain)
+    after = minimum_distance(chain, ligand_name=ligand_name)
     if after < 1.5:
-        raise ValueError(f"Protein/ATP clash ({after:.3f} A); no accepted complex written")
+        raise ValueError(
+            f"Protein/{ligand_name} clash ({after:.3f} A); no accepted complex written"
+        )
     verify_sequence(
         receptor,
         args.chain,
@@ -376,6 +407,7 @@ def assemble_public(args):
         shutil.copy2(out, parent / "complex.pdb")
     marker_lines = [
         f"donor: {args.template.upper()}",
+        f"ligand: {ligand_name}",
         f"variant: {args.variant}",
         f"chain: {args.chain}",
         f"core_rmsd_angstrom: {fit['core_rmsd_angstrom']:.3f}",
@@ -389,10 +421,12 @@ def assemble_public(args):
             f"relaxation_displacement_angstrom: {relaxation['maximum_atom_displacement_angstrom']:.3f}"
         )
     marker_lines.append(
-        "Public donor fit, fixed backbone/cofactors, finite energy and ATP clash checks passed\n"
+        f"Public donor fit, fixed backbone/cofactors, finite energy and {ligand_name} clash checks passed\n"
     )
     marker.write_text("\n".join(marker_lines))
     print(
-        f"Assembled public {args.template.upper()} donor: {fit['retained_pairs']} core pairs, RMSD {fit['core_rmsd_angstrom']:.3f} A, minimum protein/ATP distance {after:.3f} A"
+        f"Assembled public {args.template.upper()} donor ({ligand_name}/Mg): "
+        f"{fit['retained_pairs']} core pairs, RMSD {fit['core_rmsd_angstrom']:.3f} A, "
+        f"minimum protein/{ligand_name} distance {after:.3f} A"
     )
     return 0

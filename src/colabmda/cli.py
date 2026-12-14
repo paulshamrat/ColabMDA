@@ -1009,16 +1009,19 @@ def main():
     check.add_argument("--root", default=None, help=ROOT_HELP)
 
     assemble = sub.add_parser(
-        "assemble", help="Assemble ATP/Mg from a public donor or an explicit reviewed pose"
+        "assemble",
+        help="Assemble nucleotide/Mg (ATP, ADP, GDP, GTP) from a public donor or reviewed pose",
     )
     for name in ["receptor", "reference", "ligand", "ions", "mapping", "out"]:
         assemble.add_argument("--" + name)
     assemble.add_argument("--state", help="Use verified project models for public pose transfer")
-    assemble.add_argument("--template", help="Public ATP/Mg donor archive ID (e.g. 8FP5)")
+    assemble.add_argument(
+        "--template", help="Public nucleotide/Mg donor archive ID (e.g. 4LDJ, 8FP5)"
+    )
     assemble.add_argument(
         "--relax-sidechains",
         action="store_true",
-        help="Locally minimize pocket sidechains with backbone/ATP/Mg fixed",
+        help="Locally minimize pocket sidechains with backbone and cofactors fixed",
     )
     assemble.add_argument("--root", default=None, help=ROOT_HELP)
     assemble.add_argument("--chain", default="A")

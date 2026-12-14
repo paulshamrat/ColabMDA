@@ -28,10 +28,10 @@ AI and coding-agent references are in [llms.txt](llms.txt) and
 
 | # | Tutorial | Workflow | Platform |
 | :---: | :--- | :--- | :--- |
-| 01 | [Protein in Water](docs/tutorials/kras_apo_colab.md) | Protein structure fetching, WT and mutant modeling, MD simulation, and comparative trajectory analysis | Google Colab |
-| 02 | [Protein in Water](docs/tutorials/kras_apo_local_colab.md) | Protein structure fetching and WT and mutant modeling locally, followed by MD simulation on Colab GPUs | Local + Google Colab |
-| 03 | [Protein–Ligand Hybrid ML/MM](docs/tutorials/cdkl5_atpmg_mlmm.md) | Hybrid ML/MM simulation in explicit water using MACE-Polar for the active-site region and classical MM for the remaining system | Google Colab / Local GPU |
-| 04 | [Small-Molecule GPU Virtual Screening](docs/tutorials/kras_apo_screening.md) | User-level CPU dataset prep (ZINC20/commercial/custom), chunked single-GPU Uni-Dock screening on KRAS (4LDJ) with disconnect auto-resume, optional GNINA rescoring, and vendor order sheets | Google Colab / Local / HPC |
+| 01 | [Protein in Water](docs/tutorials/kras_apo_colab.md) | KRAS (`4LDJ`, WT vs G12D) Apo structure fetching, modeling, 24-stage equilibration, chunked MD, and comparative trajectory analysis | Google Colab |
+| 02 | [Protein–Cofactor in Water](docs/tutorials/kras_gdpmg_colab.md) | KRAS (`4LDJ`, WT vs G12D) Holo `GDP–Mg²⁺` assembly, Hu 2024 quantum nucleotide parameterization + CMAP, equilibration, MD, and analysis | Google Colab |
+| 03 | [Small-Molecule GPU Virtual Screening](docs/tutorials/kras_gdpmg_screening.md) | User-level CPU dataset prep (real ZINC20 `in-stock` / commercial / custom), chunked single-GPU Uni-Dock screening on KRAS `GDP–Mg²⁺` Switch-II with disconnect auto-resume, optional GNINA rescoring, and vendor order sheets | Google Colab / Local / HPC |
+| 04 | [Protein–Ligand Hybrid ML/MM](docs/tutorials/kras_gdpmg_mlmm.md) | Hybrid ML/MM simulation in explicit water using `MACE-Polar` for the KRAS `GDP³⁻ + Mg²⁺` active site (charge `-1`) and classical AMBER MM for the remaining system | Google Colab / Local GPU |
 
 ## 2. Workflow overview
 
@@ -52,26 +52,21 @@ local inspection. The simulation engine also supports workstation and HPC use.
 ```text
 research/projects/kras-example/          # Working project, separate from the tool repository
 ├── data/
-│   └── apo/                            # Protein in water
-│       ├── structure/P01116_4LDJ/       # Experimental inputs and WT/G12D models
-│       │   ├── raw/                    # Archive, template and sequence
-│       │   └── variants/               # WT and G12D model folders
-│       ├── simulation/                 # One folder per variant
-│       │   ├── WT/                     # prep/, eq/, md/r1/ (chunks/, merge/), ...
-│       │   └── G12D/                   # Same simulation stages
-│       └── analysis/                   # QC, replica metrics, summaries and figures
-│           ├── WT/                     # eq/ (figures/, tables/), md/r1–r3/ (figures/, tables/, view/), md/avg/
-│           ├── G12D/                   # Same analysis stages
-│           └── compare/                # WT/G12D comparisons (figures/, tables/)
-└── logs/                               # Execution logs and verified completion records
-    └── apo/                            # Same state and folder hierarchy as data/
-        ├── structure/P01116_4LDJ/       # structure.log and variant model logs
-        ├── simulation/                 # Variant preparation and replica merge logs
-        │   ├── WT/                     # prep/prep.log, md/r1/merge.log, ...
-        │   └── G12D/                   # Same log layout
-        └── analysis/                   # Replica analysis/view logs and aggregate logs
-            ├── WT/                     # eq/qc.log, md/r1/analysis.log, md/avg/aggregate.log, ...
-            └── G12D/                   # Same log layout
+│   ├── libraries/                      # Shared CPU-prepared screening libraries (ZINC20, commercial, custom)
+│   │   └── zinc20_eeaa/                # raw/, normalized/, chunks/ (250-ligand PDBQT archives)
+│   ├── apo/                            # Tutorial 01: KRAS in water
+│   │   ├── structure/P01116_4LDJ/      # Experimental inputs and WT/G12D models
+│   │   ├── simulation/{WT,G12D}/       # prep/, eq/, md/r1/ (chunks/, merge/)
+│   │   └── analysis/{WT,G12D,compare}/ # QC, replica metrics, summaries and figures
+│   └── gdp_1mg/                        # Tutorials 02–04: KRAS + GDP + Mg2+
+│       ├── structure/P01116_4LDJ/      # Experimental inputs, 4LDJ donor, WT/G12D complexes
+│       ├── simulation/{WT,G12D}/       # prep/, eq/, md/r1/, mlip/r1/ (Tutorial 04)
+│       ├── screening/{WT,G12D}/        # receptor/, sites/switch2/, dock/ (Tutorial 03)
+│       └── analysis/{WT,G12D,compare}/ # MD, screening (tables/, figures/, view/), and mlip/ deliverables
+└── logs/                               # Execution logs and verified completion records mirroring data/
+    ├── libraries/                      # Dataset ingestion and prep verification logs
+    ├── apo/                            # Apo structure, simulation, and analysis logs
+    └── gdp_1mg/                        # Holo MD, screening, and ML/MM logs
 ```
 </details>
 

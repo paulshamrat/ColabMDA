@@ -54,6 +54,22 @@ def test_dry_pocket_topology_adds_no_solvent_or_salt(tmp_path):
     assert "ATP-B3.prepi" in script
 
 
+def test_dry_pocket_topology_supports_gdp_1mg(tmp_path):
+    from colabmda.core.pose import NUCLEOTIDE_SPECS
+
+    assert NUCLEOTIDE_SPECS["GDP"] == {"heavy": 28, "amber": 40}
+    script = generate_tleap_script(
+        SystemSpec.from_tag("gdp_1mg"),
+        tmp_path / "model.pdb",
+        tmp_path / "p.prmtop",
+        tmp_path / "p.inpcrd",
+        solvate=False,
+    )
+    assert "solvateBox" not in script
+    assert "ionslm_126_opc" in script
+    assert "GDP-B3.prepi" in script
+
+
 def test_model_wrapper_checks_inputs_and_reuses_only_matching_request(tmp_path, monkeypatch):
     from colabmda.core import workflow
 

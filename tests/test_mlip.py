@@ -117,3 +117,46 @@ def test_select_ml_region_and_measure_active_site():
     assert pytest.approx(metrics[6], abs=1e-6) == 0.34
     assert pytest.approx(metrics[7], abs=1e-6) == 0.12
     assert openmm.__version__
+
+
+def test_select_ml_region_autodetects_gdp_mg_charge_minus_one():
+    openmm = pytest.importorskip("openmm")
+    app = pytest.importorskip("openmm.app")
+    unit = pytest.importorskip("openmm.unit")
+
+    top = app.Topology()
+    chain = top.addChain("A")
+    r_gly = top.addResidue("GLY", chain, id="12")
+    top.addAtom("CA", app.Element.getBySymbol("C"), r_gly)
+    r_gdp = top.addResidue("GDP", chain, id="201")
+    a_pa = top.addAtom("PA", app.Element.getBySymbol("P"), r_gdp)
+    a_pb = top.addAtom("PB", app.Element.getBySymbol("P"), r_gdp)
+    a_o3b = top.addAtom("O3B", app.Element.getBySymbol("O"), r_gdp)
+    top.addBond(a_pb, a_o3b)
+    r_mg = top.addResidue("MG", chain, id="202")
+    a_mg = top.addAtom("MG", app.Element.getBySymbol("Mg"), r_mg)
+
+    charges = [0.0, 1.0, 1.0, -5.0, 2.0]
+    nb = SimpleNamespace(
+        getParticleParameters=lambda i: (charges[i] * unit.elementary_charge, 0.1, 0.0)
+    )
+    ml_atoms, ml_charge, site, bonds = mlip.select_ml_region(top, nb)
+    assert ml_atoms == [a_pa.index, a_pb.index, a_o3b.index, a_mg.index]
+    assert ml_charge == -1
+    assert site["ligand_resname"] == "GDP"
+    assert site["o_phos"] == [a_o3b.index]
+    assert bonds == [(a_pb.index, a_o3b.index)]
+
+    pos_nm = np.zeros((5, 3))
+    pos_nm[a_pa.index] = [0.31, 0.0, 0.0]
+    pos_nm[a_pb.index] = [0.32, 0.0, 0.0]
+    pos_nm[a_o3b.index] = [0.21, 0.0, 0.0]
+    pos_nm[a_mg.index] = [0.0, 0.0, 0.0]
+
+    metrics = mlip.measure_active_site(pos_nm, site, bonds)
+    assert pytest.approx(metrics[0], abs=1e-6) == 0.31
+    assert pytest.approx(metrics[1], abs=1e-6) == 0.32
+    assert np.isnan(metrics[2])
+    assert pytest.approx(metrics[3], abs=1e-6) == 0.21
+    assert pytest.approx(metrics[7], abs=1e-6) == 0.11
+    assert openmm.__version__

@@ -330,7 +330,7 @@ def test_apo_strip_removes_hetatm_and_altloc_b(tmp_path: Path):
         "ATOM      1  CA AGLY A  12      10.000  11.000  12.000  0.50 10.00           C\n"
         "ATOM      2  CA BGLY A  12      10.500  11.500  12.500  0.50 10.00           C\n"
         "ATOM      3  CA  GLN A  61      14.000  15.000  16.000  1.00 10.00           C\n"
-        "HETATM    4  PG  GDP A 201      20.000  20.000  20.000  1.00 10.00           P\n"
+        "HETATM    4  PB  GDP A 201      20.000  20.000  20.000  1.00 10.00           P\n"
         "HETATM    5 MG    MG A 202      21.000  21.000  21.000  1.00 10.00          MG\n"
         "END\n",
         encoding="utf-8",
@@ -342,6 +342,15 @@ def test_apo_strip_removes_hetatm_and_altloc_b(tmp_path: Path):
     assert "BGLY" not in cleaned
     assert "CA  GLY A  12" in cleaned
     assert "CA  GLN A  61" in cleaned
+
+    # Holo gdp_1mg keeps GDP + MG and detects GDP template automatically.
+    from colabmda.screen.box import _detect_nucleotides_in_pdb
+
+    holo_clean, holo_mg, holo_has_atp = _strip_solvent_pdb(raw_pdb, chain="A", protein_only=False)
+    assert holo_has_atp is False
+    assert len(holo_mg) == 1
+    assert "GDP" in holo_clean
+    assert _detect_nucleotides_in_pdb(holo_clean) == {"GDP"}
 
 
 def test_collect_end_to_end_tables_order_sheet_poses_and_qc_plot(tmp_path: Path):

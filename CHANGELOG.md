@@ -4,6 +4,23 @@ All notable changes to **ColabMDA** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.5.2] - 2026-12-14 (Unified KRAS 4LDJ Tutorials: Apo MD, GDP–Mg²⁺ Holo MD, Real ZINC20 Screening & Hybrid ML/MM)
+
+### Added
+- **Generalized Nucleotide–Mg²⁺ Holo Assembly (`cmda assemble`)**: Extended `assemble_public` to support `gdp_1mg`, `adp_1mg`, and `gtp_1mg` alongside `atpmg`, stripping donor mmCIF hydrogens automatically so Amber `tleap` assigns canonical Hu 2024 `*-B3.prepi` hydrogens and CMAP corrections.
+- **Holo Nucleotide Screening Support (`cmda screen box`)**: Added built-in Hu 2024 Meeko templates for `GDP`, `GTP`, and `ADP` (alongside `ATP`), automatic PDB element-column completion for `tleap` PDBs, and `prep/solvated.pdb` auto-discovery fallback so holo `gdp_1mg` receptors preserve all 33 GDP atoms and `+2.000 Mg`.
+- **Nucleotide-Aware Hybrid ML/MM (`colabmda.mlip.mlip`)**: Added auto-detection of `GDP`/`GTP`/`ADP`/`ATP` + `MG` (plus optional `MLIP_RESNAMES` override), added `O3B` beta-phosphate oxygen tracking, generalized MDAnalysis ligand selection and 300-DPI diagnostic plots, and verified `GDP³⁻ + Mg²⁺` (`ml_atoms=41`, `ml_charge=-1`) on Google Colab T4.
+- **Unified KRAS (`4LDJ`, WT vs G12D) 4-Tutorial Curriculum (`kras-example`)**:
+  - **01**: Apo MD (`docs/tutorials/kras_apo_colab.md`)
+  - **02**: Holo `GDP–Mg²⁺` MD (`docs/tutorials/kras_gdpmg_colab.md`)
+  - **03**: Small-Molecule GPU Virtual Screening on Holo `GDP–Mg²⁺` Switch-II with a real purchasable ZINC20 in-stock library (`EEAA.smi`, 875 ligands docked across 4 chunks at 94.1% mean / 100% peak Colab T4 GPU utilization, `docs/tutorials/kras_gdpmg_screening.md`)
+  - **04**: Protein–Ligand Hybrid ML/MM on KRAS `GDP³⁻ + Mg²⁺` (`mace-polar-1-small`, `docs/tutorials/kras_gdpmg_mlmm.md`)
+
+### Changed
+- **README Tutorials Table**: Unified all 4 main tutorials around `KRAS 4LDJ` in one project directory (`kras-example`), moved Hybrid ML/MM to Tutorial #04, and removed the redundant Local + Colab entry from the main table (preserving existing tutorial URLs on disk).
+
+---
+
 ## [v0.5.1] - 2026-12-14 (KRAS 4LDJ Apo Screening Walkthrough & Apo Receptor Prep)
 
 ### Changed
