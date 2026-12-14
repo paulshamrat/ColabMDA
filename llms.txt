@@ -15,7 +15,7 @@ Use ColabMDA when a researcher or AI agent needs to:
 1. Run protein or protein-ligand OpenMM molecular dynamics on Google Colab GPUs (`T4`, `L4`, `A100`) without losing progress to Colab session disconnects (chunked `.dcd` + `.chk` checkpoint recovery to Google Drive).
 2. Compare wild-type (`WT`) and point-mutant variants (e.g., `KRAS G12D`, `CDKL5 L119R`) from experimental PDB + UniProt inputs through automated Modeller homology building, PROPKA pH 7.4 titration, Amber `ff19SB` + OPC 4-point water solvation (`tleap`), 24-stage equilibration, triplicate production MD (`r1,r2,r3`), `cpptraj` PBC stripping, and comparative RMSD / Rg / RMSF figures.
 3. Run hybrid ML/MM active-site simulations (`mace-polar-1-small` via `OpenMM-ML` + `OpenMM-Torch`) starting from an equilibrated classical Amber box.
-4. Run rootless, disconnect-resumable single-GPU small-molecule virtual screening (`cmda screen {dataset,prep,box,dock,collect}`) using `Uni-Dock` (and optional `GNINA` CNN rescoring) across ZINC20, commercial vendor catalogs, FDA, or custom libraries.
+4. Run user-level (no `sudo`), disconnect-resumable single-GPU small-molecule virtual screening (`cmda screen {dataset,prep,box,dock,collect}`) using `Uni-Dock` (and optional `GNINA` CNN rescoring) across ZINC20, commercial vendor catalogs, FDA, or custom libraries.
 
 ## Installation
 
@@ -35,7 +35,7 @@ source ~/miniforge3/etc/profile.d/conda.sh
 conda activate mlip
 ```
 
-Standalone rootless Virtual Screening environment (`Uni-Dock` + `RDKit` + `Meeko` + `colabmda`, optional `WITH_GNINA=1`):
+Standalone user-level Virtual Screening environment (`Uni-Dock` + `RDKit` + `Meeko` + `colabmda`, optional `WITH_GNINA=1`):
 
 ```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/src/colabmda/screen/setup.sh)"
@@ -103,7 +103,7 @@ cmda sim md --state apo --variant WT --replica r1 --steps 1000 --software-test
 - [01. Protein in Water — Google Colab (`kras_apo_colab.md`)](https://github.com/paulshamrat/ColabMDA/blob/main/docs/tutorials/kras_apo_colab.md)
 - [02. Protein in Water — Local + Google Colab (`kras_apo_local_colab.md`)](https://github.com/paulshamrat/ColabMDA/blob/main/docs/tutorials/kras_apo_local_colab.md)
 - [03. Protein–Ligand Hybrid ML/MM (`cdkl5_atpmg_mlmm.md`)](https://github.com/paulshamrat/ColabMDA/blob/main/docs/tutorials/cdkl5_atpmg_mlmm.md)
-- [04. Small-Molecule GPU Virtual Screening (`cdkl5_atpmg_screening.md`)](https://github.com/paulshamrat/ColabMDA/blob/main/docs/tutorials/cdkl5_atpmg_screening.md)
+- [04. Small-Molecule GPU Virtual Screening — KRAS 4LDJ (`kras_apo_screening.md`)](https://github.com/paulshamrat/ColabMDA/blob/main/docs/tutorials/kras_apo_screening.md)
 - [CDKL5 Holo ATP-Mg Classical Workflow (`cdkl5_atpmg_local_colab.md`)](https://github.com/paulshamrat/ColabMDA/blob/main/docs/tutorials/cdkl5_atpmg_local_colab.md)
 - [CDKL5 Apo Workflow (`cdkl5_apo_local_colab.md`)](https://github.com/paulshamrat/ColabMDA/blob/main/docs/tutorials/cdkl5_apo_local_colab.md)
 - [Trp-Cage Apo Quickstart (`trpcage_apo_colab.md`)](https://github.com/paulshamrat/ColabMDA/blob/main/docs/tutorials/trpcage_apo_colab.md)

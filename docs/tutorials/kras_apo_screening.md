@@ -1,8 +1,8 @@
-# CDKL5 (ATP-Mg) Small-Molecule Screening: Google Colab Walkthrough
+# KRAS (4LDJ) Apo State Small-Molecule Screening: Google Colab Walkthrough
 
-This tutorial provides a streamlined single-GPU virtual screening walkthrough for the **ATP-Mg holo state** of the **CDKL5 kinase domain** (**WT**, hinge pocket around residues **93** and **143**), using **Uni-Dock** on a Google Colab T4 GPU with optional **GNINA** CNN rescoring.
+This tutorial provides a streamlined single-GPU virtual screening walkthrough for the **Apo state** of the **KRAS GTPase** (UniProt **P01116**, PDB **4LDJ** Chain A, **WT** and optional **G12D**, Switch-II pocket around residues **12, 61, 68, 95, 96, 99**), using **Uni-Dock** on a Google Colab T4 GPU with optional **GNINA** CNN rescoring.
 
-Run the workflow on a **Google Colab cloud GPU** using either the browser terminal or the `colab` CLI. Libraries, receptor boxes, chunked docking archives, and ranked deliverables are saved to **Google Drive** so any Colab disconnect resumes seamlessly with one command. The exact same `cmda screen` commands also run rootlessly on local Linux/WSL2 GPUs (`bash examples/screen/screen.sh`) and HPC clusters (`sbatch examples/screen/screen.sh`).
+Run the workflow on a **Google Colab cloud GPU** using either the browser terminal or the `colab` CLI. Libraries, receptor boxes, chunked docking archives, and ranked deliverables are saved to **Google Drive** under **`kras-example`** (continuing [Tutorial 01](kras_apo_colab.md)) so any Colab disconnect resumes seamlessly with one command. The exact same `cmda screen` commands also run at the user level (no `sudo` required) on local Linux/WSL2 GPUs (`bash examples/screen/screen.sh`) and HPC clusters (`sbatch examples/screen/screen.sh`).
 
 ---
 
@@ -24,14 +24,14 @@ You can run this tutorial entirely in your browser without installing WSL2 or so
 Results stay on Google Drive. Local downloading and PyMOL viewing in Section 7 are optional. You do not need `colab sessions` or any local CLI commands for this route.
 
 ### 1.1. Local Setup (CLI option)
-Run this one-time setup in your local terminal on **Linux (Ubuntu)** or Windows via **[WSL2](https://learn.microsoft.com/en-us/windows/wsl/install)** (skip `sudo apt-get` if `git`, `curl`, and `wget` are already installed—`setup.sh` runs completely rootless):
+Run this one-time setup in your local terminal on **Linux (Ubuntu)** or Windows via **[WSL2](https://learn.microsoft.com/en-us/windows/wsl/install)** (skip `sudo apt-get` if `git`, `curl`, and `wget` are already installed—`setup.sh` runs entirely at the user level without `sudo`):
 
 ```bash
 # 1. Install required system tools if missing (Ubuntu/WSL2 only; skip on HPC/standard Linux):
 sudo apt-get update
 sudo apt-get install -y git curl wget ca-certificates
 
-# 2. Install cmda and google-colab-cli (rootless in ~/miniforge3):
+# 2. Install cmda and google-colab-cli (user-level in ~/miniforge3):
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh)"
 
 # 3. Activate the environment in this terminal:
@@ -60,10 +60,10 @@ colab ssh -s screen
 
 ## 2. Cloud Environment Setup
 
-In the **browser terminal** or **CLI terminal**, run the rootless screening installer (`unidock`, `rdkit`, `meeko`, and `colabmda` from PyPI inside an isolated `screen` environment) and navigate to Google Drive:
+In the **browser terminal** or **CLI terminal**, run the user-level screening installer (`unidock`, `rdkit`, `meeko`, and `colabmda` from PyPI inside an isolated `screen` environment) and navigate to Google Drive:
 
 ```bash
-# 1. Run the rootless screening installer (zero sudo, no license keys required):
+# 1. Run the screening installer (no sudo or license keys required):
 curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/src/colabmda/screen/setup.sh | bash
 
 # 2. Activate environment:
@@ -71,8 +71,8 @@ source ~/miniforge3/etc/profile.d/conda.sh
 conda activate screen
 
 # 3. Navigate to persistent project folder on Google Drive:
-mkdir -p /content/drive/MyDrive/research/projects/cmda-example
-cd /content/drive/MyDrive/research/projects/cmda-example
+mkdir -p /content/drive/MyDrive/research/projects/kras-example
+cd /content/drive/MyDrive/research/projects/kras-example
 ```
 
 > [!NOTE]
@@ -83,37 +83,44 @@ cd /content/drive/MyDrive/research/projects/cmda-example
 
 ## 3. Receptor & Binding Pocket (`cmda screen box`)
 
-Prepare the rigid receptor `.pdbqt` (automatically stripping water/bulk ions while preserving structural `ATP` and `Mg2+`) and define the docking search box. If you already ran the [CDKL5 ATP-Mg tutorial](cdkl5_atpmg_local_colab.md), `cmda screen box` auto-discovers `data/atpmg/simulation/WT/eq/eq.pdb`; otherwise pass any protein structure via `--receptor path/to/protein.pdb`:
+Prepare the rigid Apo receptor `.pdbqt` and define the **Switch-II** search box (`26 × 26 × 26 Å` centered on residues `12, 61, 68, 95, 96, 99`).
+
+- **Continuing from [Tutorial 01](kras_apo_colab.md)**: `cmda screen box` automatically discovers `data/apo/simulation/WT/eq/eq.pdb` (and `G12D/eq/eq.pdb`).
+- **Standalone (no prior MD required)**: download `4LDJ.pdb` directly from RCSB PDB and pass `--receptor 4LDJ.pdb --chain A` (`--state apo` strips crystal water, ions, and buffer HETATMs automatically).
 
 ```bash
-# 1. Site-specific hinge pocket (30 x 30 x 30 A centered on residues 93 and 143):
-cmda screen box --state atpmg --variant WT --site hinge --residues 93,143 --size 30
+# Option A: Continuing from Tutorial 01 (auto-discovers data/apo/simulation/WT/eq/eq.pdb):
+cmda screen box --state apo --variant WT --site switch2 --residues 12,61,68,95,96,99 --size 26
+
+# Option B: Standalone starting directly from RCSB 4LDJ.pdb (no prior MD needed):
+# curl -fsSL https://files.rcsb.org/download/4LDJ.pdb -o 4LDJ.pdb
+# cmda screen box --state apo --variant WT --site switch2 --receptor 4LDJ.pdb --chain A --residues 12,61,68,95,96,99 --size 26
 
 # (Optional) Whole-protein blind docking box uses the exact same protocol:
-# cmda screen box --state atpmg --variant WT --site whole --whole --pad 10
+# cmda screen box --state apo --variant WT --site whole --whole --pad 10
 ```
 
 <details>
 <summary><b>View stage directory tree</b></summary>
 
 ```text
-data/atpmg/screening/WT/
+data/apo/screening/WT/
 ├── receptor/
-│   ├── receptor.pdb                                 # Cleaned protein + ATP/Mg coordinates
-│   └── receptor.pdbqt                               # Meeko PDBQT with verified +2.000 Mg
+│   ├── receptor.pdb                                 # Cleaned Apo KRAS Chain A coordinates
+│   └── receptor.pdbqt                               # Meeko PDBQT (1,673 atoms for 4LDJ)
 └── sites/
-    └── hinge/
-        ├── box.conf                                 # Search center and box dimensions
+    └── switch2/
+        ├── box.conf                                 # Switch-II search center and box dimensions
         ├── box_report.csv                           # Box volume and coordinate audit
         └── view/
             └── site.pml                             # PyMOL pocket inspection script
 ```
 
-Stage logs: `logs/atpmg/screening/WT/receptor/screen_receptor.log`, `logs/atpmg/screening/WT/sites/hinge/screen_box.log`.
+Stage logs: `logs/apo/screening/WT/receptor/screen_receptor.log`, `logs/apo/screening/WT/sites/switch2/screen_box.log`.
 
 </details>
 
-> **Downstream Handover:** The prepared `receptor.pdbqt` and `sites/hinge/box.conf` are handed over to **Section 5 (`cmda screen dock`)**.
+> **Downstream Handover:** The prepared `receptor.pdbqt` and `sites/switch2/box.conf` are handed over to **Section 5 (`cmda screen dock`)**.
 
 ---
 
@@ -184,7 +191,7 @@ Stage log: `logs/libraries/smoke_lib/screen_prep.log`.
 
 </details>
 
-> **Downstream Handover:** Libraries under `data/libraries/<lib>/chunks/` are prepared once and reused across states, variants, and binding sites in **Section 5 (`cmda screen dock`)**.
+> **Downstream Handover:** Libraries under `data/libraries/<lib>/chunks/` are prepared once and reused across states, variants (`WT`, `G12D`), and pockets (`switch2`, `whole`) in **Section 5 (`cmda screen dock`)**.
 
 ---
 
@@ -196,27 +203,27 @@ Each chunk is unpacked onto fast ephemeral local scratch (`/tmp` or `$SLURM_TMPD
 
 ```bash
 # Run single-GPU chunked screening (default: balance mode):
-cmda screen dock --state atpmg --variant WT --site hinge --library smoke_lib --search-mode balance
+cmda screen dock --state apo --variant WT --site switch2 --library smoke_lib --search-mode balance
 
-# For broad rapid triage (3x faster), use --search-mode fast:
-# cmda screen dock --state atpmg --variant WT --site hinge --library zinc20_instock --search-mode fast
+# For broad rapid triage (~3x faster), use --search-mode fast:
+# cmda screen dock --state apo --variant WT --site switch2 --library zinc20_instock --search-mode fast
 
 # For optional GNINA CNN rescoring on each chunk's poses (requires WITH_GNINA=1):
-# cmda screen dock --state atpmg --variant WT --site hinge --library smoke_lib --rescore-gnina
+# cmda screen dock --state apo --variant WT --site switch2 --library smoke_lib --rescore-gnina
 ```
 
 <details>
 <summary><b>View stage directory tree</b></summary>
 
 ```text
-data/atpmg/screening/WT/dock/hinge/smoke_lib/
+data/apo/screening/WT/dock/switch2/smoke_lib/
 └── chunks/
     ├── 0001.poses.tar.gz                            # Committed 3D docked poses for chunk 0001
     ├── 0001.scores.csv                              # Per-ligand Vina (and optional CNN) scores
     └── 0001.log                                     # Chunk execution log and speed summary
 ```
 
-Stage log: `logs/atpmg/screening/WT/dock/hinge/smoke_lib/screen_dock.log`.
+Stage log: `logs/apo/screening/WT/dock/switch2/smoke_lib/screen_dock.log`.
 
 </details>
 
@@ -241,22 +248,22 @@ Stage log: `logs/atpmg/screening/WT/dock/hinge/smoke_lib/screen_dock.log`.
 >    curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/src/colabmda/screen/setup.sh | bash
 >    source ~/miniforge3/etc/profile.d/conda.sh
 >    conda activate screen
->    cd /content/drive/MyDrive/research/projects/cmda-example
+>    cd /content/drive/MyDrive/research/projects/kras-example
 >    ```
 > 3. **Re-run the exact same command:**
 >    ```bash
->    cmda screen dock --state atpmg --variant WT --site hinge --library smoke_lib --search-mode balance
+>    cmda screen dock --state apo --variant WT --site switch2 --library smoke_lib --search-mode balance
 >    ```
 > ColabMDA automatically detects committed `chunks/0001.poses.tar.gz` + `chunks/0001.scores.csv` pairs on Google Drive and **resumes at the very next incomplete chunk without losing any progress**.
 
 ### 5.2. Verified Colab T4 Benchmarks & Chunk Cadence
 
-Measured on a free Google Colab **Tesla T4** (15,360 MiB VRAM, 2 vCPUs) screening drug-like ligands (`RotB ≤ 10`) against the 30 × 30 × 30 Å **CDKL5 WT ATP-Mg hinge** pocket with **Uni-Dock v1.2.0**:
+Measured on a free Google Colab **Tesla T4** (15,360 MiB VRAM, 2 vCPUs) screening drug-like ligands (`RotB ≤ 10`) against the 26 × 26 × 26 Å **KRAS (`4LDJ`) Apo WT Switch-II** pocket with **Uni-Dock v1.2.0**:
 
 | Search Mode | Chunk Size | Measured Wall Time / Chunk | Throughput | 4-Hour T4 Capacity | Peak / Mean GPU % | Peak VRAM |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`balance`** *(default)* | 250 ligands | **82.6 s** | **10,895 lig/h** | **~43,500 ligands** | **100% / 89.8%** | **2.2 GB** |
-| **`fast`** *(broad triage)* | 500 ligands | **46.6 s** | **38,598 lig/h** | **~154,000 ligands** | **100% / 77.6%** | **3.4 GB** |
+| **`balance`** *(default)* | 250 ligands | **78.3 s** | **11,499 lig/h** | **~46,000 ligands** | **100% / 91.3%** | **2.2 GB** |
+| **`fast`** *(broad triage)* | 500 ligands | **47.6 s** | **37,788 lig/h** | **~151,000 ligands** | **100% / 79.9%** | **3.4 GB** |
 
 <details>
 <summary><b>Running the exact same protocol on a local GPU workstation or HPC Slurm</b></summary>
@@ -265,13 +272,13 @@ ColabMDA ships one portable script (`examples/screen/screen.sh`) containing a st
 
 ```bash
 # Local GPU workstation (Bash ignores #SBATCH comments):
-bash examples/screen/screen.sh /path/to/cmda-example atpmg WT hinge smoke_lib balance
+bash examples/screen/screen.sh /path/to/kras-example apo WT switch2 smoke_lib balance
 
 # HPC Slurm (single GPU):
-sbatch examples/screen/screen.sh /scratch/$USER/cmda-example atpmg WT hinge smoke_lib balance
+sbatch examples/screen/screen.sh /scratch/$USER/kras-example apo WT switch2 smoke_lib balance
 
 # HPC Slurm (parallel GPU array — each task runs one chunk):
-sbatch --array=1-20 examples/screen/screen.sh /scratch/$USER/cmda-example atpmg WT hinge zinc20_instock balance
+sbatch --array=1-20 examples/screen/screen.sh /scratch/$USER/kras-example apo WT switch2 zinc20_instock balance
 ```
 
 </details>
@@ -286,9 +293,9 @@ Merge all committed chunk scores, join vendor SKUs, purchasability tiers, cross-
 
 ```bash
 cmda screen collect \
-  --state atpmg \
+  --state apo \
   --variant WT \
-  --site hinge \
+  --site switch2 \
   --library smoke_lib \
   --top-k 20 \
   --medchem-only \
@@ -299,7 +306,7 @@ cmda screen collect \
 <summary><b>View stage directory tree</b></summary>
 
 ```text
-data/atpmg/analysis/WT/screening/hinge/smoke_lib/
+data/apo/analysis/WT/screening/switch2/smoke_lib/
 ├── tables/
 │   ├── ranked_hits.csv                              # All docked compounds sorted by score + metadata
 │   ├── order_sheet.csv                              # Top-K hits with vendor SKUs, purchasability & aliases
@@ -311,7 +318,7 @@ data/atpmg/analysis/WT/screening/hinge/smoke_lib/
     └── hits.pml                                     # PyMOL session (receptor + box + top hits)
 ```
 
-Stage log: `logs/atpmg/analysis/WT/screening/hinge/smoke_lib/screen_analysis.log`.
+Stage log: `logs/apo/analysis/WT/screening/switch2/smoke_lib/screen_analysis.log`.
 
 </details>
 
@@ -321,15 +328,15 @@ Stage log: `logs/atpmg/analysis/WT/screening/hinge/smoke_lib/screen_analysis.log
 
 ## 7. Results & Optional Local Visualization
 
-**Browser-only:** Your results are already on Google Drive under `research/projects/cmda-example/data/atpmg/analysis/WT/screening/hinge/smoke_lib/`. Review `tables/order_sheet.csv`, `tables/ranked_hits.csv`, and `figures/scores.png` directly or download them via Colab's **Files** panel.
+**Browser-only:** Your results are already on Google Drive under `research/projects/kras-example/data/apo/analysis/WT/screening/switch2/smoke_lib/`. Review `tables/order_sheet.csv`, `tables/ranked_hits.csv`, and `figures/scores.png` directly or download them via Colab's **Files** panel.
 
 ### 7.1. Pull Data (CLI option)
 
 Exit the Colab terminal (`exit`) and pull the lightweight tables, PNG figures, and top docked poses to your local workstation:
 
 ```bash
-mkdir -p ~/research/projects/cmda-example
-cd ~/research/projects/cmda-example
+mkdir -p ~/research/projects/kras-example
+cd ~/research/projects/kras-example
 
 # Pull lightweight screening tables, figures, top_hits.pdbqt, and logs (skips raw chunk archives):
 cmda pull -s screen --stage screening
@@ -341,18 +348,18 @@ cmda pull -s screen --stage analysis
 
 ### 7.2. PyMOL Hit Visualization (optional, local)
 
-Open the generated PyMOL script from your project directory to inspect the top-ranked poses inside the CDKL5 hinge pocket:
+Open the generated PyMOL script from your project directory to inspect the top-ranked poses inside the KRAS Switch-II pocket:
 
 ```bash
-pymol data/atpmg/analysis/WT/screening/hinge/smoke_lib/view/hits.pml
+pymol data/apo/analysis/WT/screening/switch2/smoke_lib/view/hits.pml
 ```
 
 <details>
 <summary><b>Manual loading in PyMOL</b></summary>
 
 ```pml
-load data/atpmg/screening/WT/receptor/receptor.pdb, receptor
-load data/atpmg/analysis/WT/screening/hinge/smoke_lib/view/top_hits.pdbqt, top_hits
+load data/apo/screening/WT/receptor/receptor.pdb, receptor
+load data/apo/analysis/WT/screening/switch2/smoke_lib/view/top_hits.pdbqt, top_hits
 hide everything
 show cartoon, receptor
 show sticks, top_hits
@@ -370,7 +377,7 @@ zoom top_hits, 8
 <summary><b>View complete screening project tree</b></summary>
 
 ```text
-cmda-example/
+kras-example/
 ├── data/
 │   ├── libraries/
 │   │   └── smoke_lib/
@@ -388,24 +395,24 @@ cmda-example/
 │   │           ├── manifest.csv
 │   │           ├── prep_funnel.csv
 │   │           └── bad_ligands.csv
-│   └── atpmg/
+│   └── apo/
 │       ├── screening/
 │       │   └── WT/
 │       │       ├── receptor/
 │       │       │   ├── receptor.pdb
 │       │       │   └── receptor.pdbqt
 │       │       ├── sites/
-│       │       │   └── hinge/
+│       │       │   └── switch2/
 │       │       │       ├── box.conf
 │       │       │       ├── box_report.csv
 │       │       │       └── view/site.pml
 │       │       └── dock/
-│       │           └── hinge/smoke_lib/chunks/
+│       │           └── switch2/smoke_lib/chunks/
 │       │               ├── 0001.poses.tar.gz
 │       │               ├── 0001.scores.csv
 │       │               └── 0001.log
 │       └── analysis/
-│           └── WT/screening/hinge/smoke_lib/
+│           └── WT/screening/switch2/smoke_lib/
 │               ├── tables/
 │               │   ├── ranked_hits.csv
 │               │   ├── order_sheet.csv
@@ -420,14 +427,14 @@ cmda-example/
     │   └── smoke_lib/
     │       ├── screen_dataset.log
     │       └── screen_prep.log
-    └── atpmg/
+    └── apo/
         ├── screening/
         │   └── WT/
         │       ├── receptor/screen_receptor.log
-        │       ├── sites/hinge/screen_box.log
-        │       └── dock/hinge/smoke_lib/screen_dock.log
+        │       ├── sites/switch2/screen_box.log
+        │       └── dock/switch2/smoke_lib/screen_dock.log
         └── analysis/
-            └── WT/screening/hinge/smoke_lib/screen_analysis.log
+            └── WT/screening/switch2/smoke_lib/screen_analysis.log
 ```
 
 </details>

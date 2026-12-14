@@ -4,18 +4,27 @@ All notable changes to **ColabMDA** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [v0.5.0] - 2026-12-14 (Rootless Single-GPU Small-Molecule Virtual Screening)
+## [v0.5.1] - 2026-12-14 (KRAS 4LDJ Apo Screening Walkthrough & Apo Receptor Prep)
+
+### Changed
+- **KRAS 4LDJ Apo Screening Tutorial (`docs/tutorials/kras_apo_screening.md`)**: Replaced the CDKL5 screening tutorial with a KRAS (`4LDJ`, Apo WT/G12D, Switch-II pocket) walkthrough under `kras-example` continuing Tutorial #01, including verified Google Colab T4 benchmarks (`balance`: 11,499 lig/h at 91.3% mean GPU; `fast`: 37,788 lig/h at 79.9% mean GPU).
+- **Standalone Apo Receptor Cleaning (`cmda screen box`)**: Automatically strips non-protein HETATMs (e.g., crystal buffer/nucleotide molecules) when `--state apo`, filters `--chain`, keeps primary `altLoc A` occupancy, and passes `--allow_bad_res` to Meeko so raw RCSB structures like `4LDJ.pdb` convert cleanly alongside equilibrated `eq.pdb`.
+- **Plain-Language User-Level Installer Wording**: Standardized user-level (no-`sudo`) setup wording across docs and installers.
+
+---
+
+## [v0.5.0] - 2026-12-14 (Single-GPU Small-Molecule Virtual Screening)
 
 ### Added
 - **Single-GPU Virtual Screening (`cmda screen`)**: Added `cmda screen {dataset,prep,box,dock,collect}` powered by **Uni-Dock** (90–100% single-GPU utilization on Colab T4, local GPUs, and HPC) with optional **GNINA** (`--rescore-gnina`) CNN rescoring.
 - **Library-Agnostic & ZINC20 CPU Dataset Pipeline**: Supports local `.smi`/`.csv`/`.tsv`/`.sdf`/`.mol2`/archives, direct URLs, ZINC20 Tranche Browser `.uri`/`.wget`/`.curl` manifests, and optional presets (`smoke`, `chembridge`, `chemdiv`, `enamine`, `fda`) with vendor/purchasability tagging, salt uncharging with metal flags, cross-vendor SKU preservation, medchem boil-down profiles (`none`, `drug-like`, `lead-like`, `cns`), pre-GPU Uni-Dock atom-type QC, and flexible-ligand tail-chunk isolation.
 - **Disconnect-Safe Chunked GPU Docking**: Stages calibrated 250-ligand chunks on local scratch (`$SLURM_TMPDIR`/`/tmp`), commits three atomic files per chunk (`poses.tar.gz`, `scores.csv`, `log`), supports VRAM OOM recursive backoff with poison-ligand quarantine, and resumes seamlessly on restart.
 - **Hit Collection, Vendor Order Sheet & QC Plot**: Merges chunk scores into `ranked_hits.csv`, builds `order_sheet.csv` with vendor SKUs and cross-vendor aliases, extracts `top_hits.pdbqt` + `view/hits.pml`, and renders 300-DPI `figures/scores.png`.
-- **Rootless Screening Installer & Portable Script**: Added `src/colabmda/screen/setup.sh` (zero `sudo`, isolated `screen` env) and portable `examples/screen/screen.sh` (runs locally via `bash` or on HPC via `sbatch`).
-- **Tutorial #04**: Added `docs/tutorials/cdkl5_atpmg_screening.md` with verified Google Colab T4 benchmarks.
+- **User-Level Screening Installer & Portable Script**: Added `src/colabmda/screen/setup.sh` (no `sudo`, isolated `screen` env) and portable `examples/screen/screen.sh` (runs locally via `bash` or on HPC via `sbatch`).
+- **Tutorial #04**: Added virtual screening Google Colab walkthrough with verified T4 benchmarks.
 
 ### Changed
-- **Rootless HPC Installer Hardening**: Hardened `scripts/setup.sh` and `src/colabmda/mlip/setup.sh` against read-only HPC system Conda bases, replaced shared `/tmp/miniforge*.sh` paths with `mktemp`, added headless HPC detection, honored `COLABMDA_CONDA_ROOT`, and replaced hardcoded `/root/miniforge3` paths across existing tutorials.
+- **User-Level HPC Installer Hardening**: Hardened `scripts/setup.sh` and `src/colabmda/mlip/setup.sh` against read-only HPC system Conda bases, replaced shared `/tmp/miniforge*.sh` paths with `mktemp`, added headless HPC detection, honored `COLABMDA_CONDA_ROOT`, and replaced hardcoded `/root/miniforge3` paths across existing tutorials.
 - **Colab Push/Pull Extensions**: Extended `cmda pull` for `.pdbqt`, `.sdf`, `.sdf.gz`, `.smi`, `.conf`, `.pml`, `screening`, and `libraries` while excluding heavy raw chunk archives by default.
 
 ---
