@@ -227,6 +227,12 @@ def colab_pull(
         ".png",
         ".txt",
         ".pdb",
+        ".pdbqt",
+        ".sdf",
+        ".sdf.gz",
+        ".smi",
+        ".conf",
+        ".pml",
         ".csv",
         ".dcd",
         ".xml",
@@ -279,7 +285,7 @@ def colab_pull(
         f"traj = {traj!r}\n"
         f"all_files = {all_files!r}\n"
         "\n"
-        "stage_map = {'prep': ['01_prep', 'prep'], 'eq': ['02_eq', 'eq'], 'md': ['03_md', 'md'], 'analysis': ['analysis', 'qc']}\n"
+        "stage_map = {'prep': ['01_prep', 'prep'], 'eq': ['02_eq', 'eq'], 'md': ['03_md', 'md'], 'analysis': ['analysis', 'qc'], 'screening': ['screening'], 'libraries': ['libraries']}\n"
         "target_stages = stage_map.get(stage.lower(), [stage.lower()]) if stage else None\n"
         "\n"
         "matched_files = []\n"
@@ -304,7 +310,7 @@ def colab_pull(
         "        if target_stages and not any(s in parts for s in target_stages):\n"
         "            continue\n"
         "        if not all_files:\n"
-        "            if f.endswith(('.chk', '.inpcrd')):\n"
+        "            if f.endswith(('.chk', '.inpcrd', '.poses.tar.gz', '.pdbqt.tar.gz')):\n"
         "                continue\n"
         "            if f.endswith('.dcd'):\n"
         "                if not traj:\n"

@@ -11,7 +11,7 @@ set -euo pipefail
 unset PYTHONPATH
 
 ENV_NAME="${MLIP_ENV_NAME:-mlip}"
-MINIFORGE_DIR="${MINIFORGE_DIR:-$HOME/miniforge3}"
+MINIFORGE_DIR="${COLABMDA_CONDA_ROOT:-${MINIFORGE_DIR:-$HOME/miniforge3}}"
 MISSING=()
 
 for cmd in curl wget; do
@@ -26,22 +26,28 @@ if (( ${#MISSING[@]} > 0 )); then
   exit 1
 fi
 
-if [[ ! -x "${MINIFORGE_DIR}/bin/conda" ]] && ! command -v conda >/dev/null 2>&1; then
-  echo "[STEP 1/5] Installing Miniforge in ${MINIFORGE_DIR}..."
-  wget -q "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh" \
-    -O /tmp/miniforge_mlip.sh
-  bash /tmp/miniforge_mlip.sh -b -p "${MINIFORGE_DIR}"
-  rm -f /tmp/miniforge_mlip.sh
+USE_CONDA_BASE=""
+if [[ -x "${MINIFORGE_DIR}/bin/conda" && -w "${MINIFORGE_DIR}" ]]; then
+  USE_CONDA_BASE="${MINIFORGE_DIR}"
+elif command -v conda >/dev/null 2>&1; then
+  CANDIDATE_BASE="$(conda info --base 2>/dev/null || true)"
+  if [[ -n "${CANDIDATE_BASE}" && -w "${CANDIDATE_BASE}" && -f "${CANDIDATE_BASE}/etc/profile.d/conda.sh" ]]; then
+    USE_CONDA_BASE="${CANDIDATE_BASE}"
+  fi
 fi
 
-if [[ -f "${MINIFORGE_DIR}/etc/profile.d/conda.sh" ]]; then
-  # shellcheck disable=SC1091
-  source "${MINIFORGE_DIR}/etc/profile.d/conda.sh"
-else
-  CONDA_BASE="$(conda info --base)"
-  # shellcheck disable=SC1091
-  source "${CONDA_BASE}/etc/profile.d/conda.sh"
+if [[ -z "${USE_CONDA_BASE}" ]]; then
+  echo "[STEP 1/5] Installing Miniforge in ${MINIFORGE_DIR}..."
+  MINIFORGE_SH="$(mktemp "${TMPDIR:-/tmp}/colabmda-mlip-miniforge-XXXXXX.sh")"
+  wget -q "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh" \
+    -O "${MINIFORGE_SH}"
+  bash "${MINIFORGE_SH}" -b -p "${MINIFORGE_DIR}"
+  rm -f "${MINIFORGE_SH}"
+  USE_CONDA_BASE="${MINIFORGE_DIR}"
 fi
+
+# shellcheck disable=SC1091
+source "${USE_CONDA_BASE}/etc/profile.d/conda.sh"
 
 conda activate base
 if ! command -v mamba >/dev/null 2>&1; then
@@ -130,5 +136,5 @@ PY
 echo "=============================================================================="
 echo " [OK] ColabMDA MLIP environment installed: ${ENV_NAME}"
 echo " Activate with:"
-echo "   source ${MINIFORGE_DIR}/etc/profile.d/conda.sh && conda activate ${ENV_NAME}"
+echo "   source ${USE_CONDA_BASE}/etc/profile.d/conda.sh && conda activate ${ENV_NAME}"
 echo "=============================================================================="

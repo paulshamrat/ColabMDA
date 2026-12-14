@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "colabmda"
-version = "0.4.2"
-description = "Colab-friendly modelling + MD workflows (Modeller + OpenMM)"
+version = "0.5.0"
+description = "Colab-friendly biomolecular modeling, MD, ML/MM, and GPU virtual screening workflows"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
@@ -20,6 +20,10 @@ keywords = [
   "point-mutation",
   "mlip",
   "mace",
+  "virtual-screening",
+  "molecular-docking",
+  "unidock",
+  "gnina",
   "structural-biology",
   "biophysics",
 ]
@@ -94,9 +98,11 @@ known-first-party = ["colabmda"]
 [tool.setuptools.package-data]
 "colabmda.amber.params" = ["*.prepi", "*.frcmod"]
 "colabmda.mlip" = ["setup.sh"]
+"colabmda.screen" = ["setup.sh"]
 
 [tool.setuptools.data-files]
 "share/colabmda/examples/hpc" = ["examples/hpc/*.slurm"]
+"share/colabmda/examples/screen" = ["examples/screen/*.sh"]
 "share/colabmda/examples/trpcage/scripts/01_structure" = ["examples/trpcage/scripts/01_structure/*.py"]
 "share/colabmda/examples/trpcage/scripts/02_simulation" = ["examples/trpcage/scripts/02_simulation/*.sh", "examples/trpcage/scripts/02_simulation/*.py"]
 "share/colabmda/examples/fkbp/scripts/01_structure" = ["examples/fkbp/scripts/01_structure/*.py"]

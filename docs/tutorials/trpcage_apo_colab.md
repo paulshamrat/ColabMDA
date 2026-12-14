@@ -17,7 +17,7 @@ the end of this tutorial. Paths are relative to the project root unless stated o
 Run this one-time setup in your local terminal on **Linux (Ubuntu)** or Windows via **[WSL2](https://learn.microsoft.com/en-us/windows/wsl/install)**:
 
 ```bash
-# 1. Install required system tools (Ubuntu/WSL2):
+# 1. Install required system tools if missing (Ubuntu/WSL2 only; skip on HPC/standard Linux):
 sudo apt-get update
 sudo apt-get install -y git curl wget ca-certificates
 
@@ -70,7 +70,7 @@ export KEY_MODELLER="YOUR_MODELLER_KEY"
 curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh | bash
 
 # 2. Activate environment:
-source /root/miniforge3/etc/profile.d/conda.sh
+source ~/miniforge3/etc/profile.d/conda.sh
 conda activate cmda
 
 # 3. Navigate to persistent project folder on Google Drive:
@@ -253,8 +253,8 @@ and so on; `.tmp` files belong to the chunk currently being written.
 >    ```
 > 2. Re-activate environment & navigate to Drive in the Colab terminal:
 >    ```bash
->    [ ! -d "/root/miniforge3/envs/cmda" ] && curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh | bash
->    source /root/miniforge3/etc/profile.d/conda.sh
+>    [ ! -d "~/miniforge3/envs/cmda" ] && curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh | bash
+>    source ~/miniforge3/etc/profile.d/conda.sh
 >    conda activate cmda
 >    cd /content/drive/MyDrive/research/projects/trpcage-example
 >    ```

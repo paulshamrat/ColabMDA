@@ -26,7 +26,7 @@ REPO="${COLABMDA_REPO:-paulshamrat/ColabMDA}"
 TAG="${1:-latest}"
 OPENMM_CUDA_VERSION="${COLABMDA_CUDA_VERSION:-13.0}"
 ENV_NAME="${ENV_NAME:-cmda}"
-MINIFORGE_DIR="${MINIFORGE_DIR:-$HOME/miniforge3}"
+MINIFORGE_DIR="${COLABMDA_CONDA_ROOT:-${MINIFORGE_DIR:-$HOME/miniforge3}}"
 
 # Check system tools before downloads, environment changes or license prompts.
 missing_tools=()
@@ -47,12 +47,21 @@ fi
 
 # Detect execution platform
 IS_COLAB=0
+IS_HPC=0
 if [[ -d "/content" ]]; then
   IS_COLAB=1
+elif [[ -n "${SLURM_CLUSTER_NAME:-}" || -n "${SLURM_JOB_ID:-}" || -n "${PBS_JOBID:-}" ]] || \
+     (command -v sbatch >/dev/null 2>&1 && [[ -z "${DISPLAY:-}" ]]); then
+  IS_HPC=1
 fi
 
 if [[ "${IS_COLAB}" == "1" ]]; then
   TARGET_ENV="Google Colab (Cloud GPU)"
+  WITH_MODELLER="${WITH_MODELLER:-0}"
+  WITH_PYMOL="${WITH_PYMOL:-0}"
+  WITH_COLAB_CLI="${WITH_COLAB_CLI:-0}"
+elif [[ "${IS_HPC}" == "1" ]]; then
+  TARGET_ENV="HPC Cluster (Headless Linux)"
   WITH_MODELLER="${WITH_MODELLER:-0}"
   WITH_PYMOL="${WITH_PYMOL:-0}"
   WITH_COLAB_CLI="${WITH_COLAB_CLI:-0}"
@@ -115,32 +124,36 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# 2. Miniforge & Mamba Installation
+# 2. Miniforge & Mamba Installation (Rootless: never mutate a read-only base)
 # ------------------------------------------------------------------------------
 echo "[STEP 2/6] Ensuring Miniforge at ${MINIFORGE_DIR}..."
-if ! command -v conda >/dev/null 2>&1 && [[ ! -x "${MINIFORGE_DIR}/bin/conda" ]]; then
-  echo "[INFO] Downloading and installing Miniforge..."
-  wget -q https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh -O /tmp/miniforge.sh
-  bash /tmp/miniforge.sh -b -p "${MINIFORGE_DIR}"
-  rm -f /tmp/miniforge.sh
-fi
-
-if [[ -f "${MINIFORGE_DIR}/etc/profile.d/conda.sh" ]]; then
-  export PATH="${MINIFORGE_DIR}/bin:${PATH}"
-  # shellcheck source=/dev/null
-  source "${MINIFORGE_DIR}/etc/profile.d/conda.sh"
+USE_CONDA_BASE=""
+if [[ -x "${MINIFORGE_DIR}/bin/conda" && -w "${MINIFORGE_DIR}" ]]; then
+  USE_CONDA_BASE="${MINIFORGE_DIR}"
 elif command -v conda >/dev/null 2>&1; then
-  CONDA_BASE="$(conda info --base 2>/dev/null || true)"
-  if [[ -f "${CONDA_BASE}/etc/profile.d/conda.sh" ]]; then
-    # shellcheck source=/dev/null
-    source "${CONDA_BASE}/etc/profile.d/conda.sh"
+  CANDIDATE_BASE="$(conda info --base 2>/dev/null || true)"
+  if [[ -n "${CANDIDATE_BASE}" && -w "${CANDIDATE_BASE}" && -f "${CANDIDATE_BASE}/etc/profile.d/conda.sh" ]]; then
+    USE_CONDA_BASE="${CANDIDATE_BASE}"
   fi
 fi
+
+if [[ -z "${USE_CONDA_BASE}" ]]; then
+  echo "[INFO] Downloading and installing user-space Miniforge..."
+  MINIFORGE_SH="$(mktemp "${TMPDIR:-/tmp}/colabmda-miniforge-XXXXXX.sh")"
+  wget -q https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh -O "${MINIFORGE_SH}"
+  bash "${MINIFORGE_SH}" -b -p "${MINIFORGE_DIR}"
+  rm -f "${MINIFORGE_SH}"
+  USE_CONDA_BASE="${MINIFORGE_DIR}"
+fi
+
+export PATH="${USE_CONDA_BASE}/bin:${PATH}"
+# shellcheck source=/dev/null
+source "${USE_CONDA_BASE}/etc/profile.d/conda.sh"
 
 conda activate base
 
 if ! command -v mamba >/dev/null 2>&1; then
-  echo "[INFO] Installing mamba in base environment..."
+  echo "[INFO] Installing mamba in writable base environment..."
   conda install -y -n base -c conda-forge mamba
 fi
 
@@ -296,13 +309,13 @@ fi
 
 # Register global CLI shortcuts in /usr/local/bin if writable
 if [[ -w "/usr/local/bin" ]]; then
-  ln -sf "${MINIFORGE_DIR}/envs/${ENV_NAME}/bin/cmda" /usr/local/bin/cmda 2>/dev/null || true
-  ln -sf "${MINIFORGE_DIR}/envs/${ENV_NAME}/bin/colabmda" /usr/local/bin/colabmda 2>/dev/null || true
+  ln -sf "${USE_CONDA_BASE}/envs/${ENV_NAME}/bin/cmda" /usr/local/bin/cmda 2>/dev/null || true
+  ln -sf "${USE_CONDA_BASE}/envs/${ENV_NAME}/bin/colabmda" /usr/local/bin/colabmda 2>/dev/null || true
 fi
 
 # Auto-activate in ~/.bashrc and set compact prompt (\W) on Google Colab
 if [[ "${IS_COLAB}" == "1" ]]; then
-  ENV_PREFIX="${CONDA_PREFIX:-${MINIFORGE_DIR}/envs/${ENV_NAME}}"
+  ENV_PREFIX="${CONDA_PREFIX:-${USE_CONDA_BASE}/envs/${ENV_NAME}}"
   mkdir -p "${ENV_PREFIX}/etc/conda/activate.d"
   cat > "${ENV_PREFIX}/etc/conda/activate.d/colab_prompt.sh" <<'EOF'
 if [[ -n "${PS1:-}" ]]; then
@@ -314,8 +327,8 @@ EOF
     {
       echo ""
       echo "# ColabMDA environment auto-activation"
-      echo "if [[ -f \"${MINIFORGE_DIR}/etc/profile.d/conda.sh\" ]]; then"
-      echo "  source \"${MINIFORGE_DIR}/etc/profile.d/conda.sh\""
+      echo "if [[ -f \"${USE_CONDA_BASE}/etc/profile.d/conda.sh\" ]]; then"
+      echo "  source \"${USE_CONDA_BASE}/etc/profile.d/conda.sh\""
       echo "  conda activate ${ENV_NAME}"
       echo "fi"
     } >> "${HOME}/.bashrc"

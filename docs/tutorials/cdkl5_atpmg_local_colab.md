@@ -18,7 +18,7 @@ the end of this tutorial. Paths are relative to the project root unless stated o
 Run this one-time setup in your terminal on **Linux (Ubuntu)** or Windows via **[WSL2](https://learn.microsoft.com/en-us/windows/wsl/install)**:
 
 ```bash
-# 1. Install required system tools (Ubuntu/WSL2):
+# 1. Install required system tools if missing (Ubuntu/WSL2 only; skip on HPC/standard Linux):
 sudo apt-get update
 sudo apt-get install -y git curl wget ca-certificates
 
@@ -279,7 +279,7 @@ Inside the Colab terminal, run the cloud setup (the first installation can take 
 curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh | bash
 
 # 2. Activate environment & navigate to Drive project directory:
-source /root/miniforge3/etc/profile.d/conda.sh
+source ~/miniforge3/etc/profile.d/conda.sh
 conda activate cmda
 cd /content/drive/MyDrive/research/projects/cmda-example
 ```
