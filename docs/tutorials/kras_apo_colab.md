@@ -34,7 +34,7 @@ route.
 Run this one-time setup in your local terminal on **Linux (Ubuntu)** or Windows via **[WSL2](https://learn.microsoft.com/en-us/windows/wsl/install)**:
 
 ```bash
-# 1. Install required system tools (Ubuntu/WSL2):
+# 1. Install required system tools if missing (Ubuntu/WSL2 only; skip on HPC/standard Linux):
 sudo apt-get update
 sudo apt-get install -y git curl wget ca-certificates
 
@@ -88,7 +88,7 @@ export KEY_MODELLER="YOUR_MODELLER_KEY"
 curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh | bash
 
 # 2. Activate environment:
-source /root/miniforge3/etc/profile.d/conda.sh
+source ~/miniforge3/etc/profile.d/conda.sh
 conda activate cmda
 
 # 3. Navigate to persistent project folder on Google Drive:
@@ -354,7 +354,7 @@ and so on; `.tmp` files belong to the chunk currently being written. Replicas
 > 2. **Reinstall environment & navigate to Drive (Colab Terminal; installation can take several minutes):**
 >    ```bash
 >    curl -fsSL https://raw.githubusercontent.com/paulshamrat/ColabMDA/main/scripts/setup.sh | bash
->    source /root/miniforge3/etc/profile.d/conda.sh
+>    source ~/miniforge3/etc/profile.d/conda.sh
 >    conda activate cmda
 >    cd /content/drive/MyDrive/research/projects/kras-example
 >    ```

@@ -154,6 +154,41 @@ class StageLog:
             ]
         if stage in {"run", "md", "smoke"}:
             return sorted(folder.rglob("prod.chk")) + sorted(folder.rglob("*.dcd"))
+        if stage == "screen_dataset":
+            return [
+                folder / "raw/source.csv",
+                folder / "normalized/ligands.smi",
+                folder / "normalized/id_map.csv",
+                folder / "normalized/summary.csv",
+            ]
+        if stage == "screen_prep":
+            outputs = [
+                folder / "chunks/manifest.csv",
+                folder / "chunks/prep_funnel.csv",
+            ]
+            chunks = sorted((folder / "chunks").glob("*.pdbqt.tar.gz"))
+            if not chunks:
+                chunks = sorted((folder / "chunks").glob("*.sdf.gz"))
+            if not chunks:
+                return []
+            outputs.extend(chunks)
+            return outputs
+        if stage == "screen_receptor":
+            return [folder / "receptor.pdb", folder / "receptor.pdbqt"]
+        if stage == "screen_box":
+            return [folder / "box.conf", folder / "box_report.csv"]
+        if stage == "screen_dock":
+            scores = sorted((folder / "chunks").glob("*.scores.csv"))
+            poses = sorted((folder / "chunks").glob("*.poses.tar.gz"))
+            return scores + poses if (scores and poses) else []
+        if stage == "screen_analysis":
+            return [
+                folder / "tables/ranked_hits.csv",
+                folder / "tables/order_sheet.csv",
+                folder / "tables/summary.csv",
+                folder / "view/top_hits.pdbqt",
+                folder / "figures/scores.png",
+            ]
         return [p for p in folder.glob("*.png") if p.stem.lower() == stage]
 
     def _write(self, content):

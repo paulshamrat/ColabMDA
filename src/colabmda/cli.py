@@ -404,8 +404,9 @@ PROJECT_ROOT="$(cd "${{SCRIPT_DIR}}/.." && pwd)"
 cd "${{PROJECT_ROOT}}"
 
 # Activate environment
-if [ -f "$HOME/miniforge3/etc/profile.d/conda.sh" ]; then
-    source "$HOME/miniforge3/etc/profile.d/conda.sh"
+CONDA_ROOT="${{COLABMDA_CONDA_ROOT:-$HOME/miniforge3}}"
+if [ -f "$CONDA_ROOT/etc/profile.d/conda.sh" ]; then
+    source "$CONDA_ROOT/etc/profile.d/conda.sh"
     conda activate cmda 2>/dev/null || conda activate colabmda 2>/dev/null || conda activate openmm_env 2>/dev/null || true
 fi
 
@@ -444,8 +445,9 @@ PROJECT_ROOT="$(cd "${{SCRIPT_DIR}}/.." && pwd)"
 cd "${{PROJECT_ROOT}}"
 
 # Activate environment
-if [ -f "$HOME/miniforge3/etc/profile.d/conda.sh" ]; then
-    source "$HOME/miniforge3/etc/profile.d/conda.sh"
+CONDA_ROOT="${{COLABMDA_CONDA_ROOT:-$HOME/miniforge3}}"
+if [ -f "$CONDA_ROOT/etc/profile.d/conda.sh" ]; then
+    source "$CONDA_ROOT/etc/profile.d/conda.sh"
     conda activate cmda 2>/dev/null || conda activate colabmda 2>/dev/null || conda activate openmm_env 2>/dev/null || true
 fi
 
@@ -1611,6 +1613,10 @@ def main():
         "--migrate", action="store_true", help="Move legacy completion records into logs/"
     )
 
+    from colabmda.screen.cli import register_screen_subparser
+
+    register_screen_subparser(sub)
+
     # 6. analyze (alias: analysis)
     p_top_ana = sub.add_parser(
         "analyze",
@@ -1709,6 +1715,11 @@ def main():
 
     elif args.tool == "sim":
         raise SystemExit(_dispatch_sim(args))
+
+    elif args.tool == "screen":
+        from colabmda.screen.cli import dispatch_screen
+
+        raise SystemExit(dispatch_screen(args))
 
     elif args.tool == "logs":
         from colabmda.core.logs import migrate_project_logs

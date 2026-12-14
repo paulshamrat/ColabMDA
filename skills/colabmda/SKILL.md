@@ -101,3 +101,17 @@ Run stages in order from the project root (`--state` is typically `apo` or `atpm
 ## 4. Hybrid ML/MM (`MACE-Polar`) Workflow
 
 Requires completed classical `prep` (`system.prmtop`, `system.inpcrd`) and `eq` (`eq/npt.state.xml` or `eq/state.xml`), plus the `mlip` conda environment (`src/colabmda/mlip/setup.sh`). Execute `python -m colabmda.mlip.mlip --help` inside `conda activate mlip` for active-site ML/MM flags.
+
+## 5. Small-Molecule GPU Virtual Screening (`cmda screen`)
+
+Uses an isolated rootless `screen` environment (`src/colabmda/screen/setup.sh`: `unidock`, `rdkit`, `meeko`, `colabmda`, optional `WITH_GNINA=1`). CPU stages (`dataset`, `prep`, `box`, `collect`) require zero GPU; only `dock` uses a GPU with automatic chunk resume:
+
+```bash
+cmda screen box --state atpmg --variant WT --site hinge --residues 93,143 --size 30
+cmda screen dataset --name smoke_lib --preset smoke
+cmda screen prep --name smoke_lib --profile drug-like --chunk-size 250
+cmda screen dock --state atpmg --variant WT --site hinge --library smoke_lib --search-mode balance
+cmda screen collect --state atpmg --variant WT --site hinge --library smoke_lib --top-k 20
+```
+
+Portable local/HPC wrapper: `examples/screen/screen.sh` (runs locally with `bash` or on HPC with `sbatch`).
