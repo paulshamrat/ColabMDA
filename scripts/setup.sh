@@ -124,7 +124,7 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# 2. Miniforge & Mamba Installation (Rootless: never mutate a read-only base)
+# 2. Miniforge & Mamba Installation (User-level: never mutate a read-only base)
 # ------------------------------------------------------------------------------
 echo "[STEP 2/6] Ensuring Miniforge at ${MINIFORGE_DIR}..."
 USE_CONDA_BASE=""

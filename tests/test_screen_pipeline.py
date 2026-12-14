@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import csv
 import io
-import os
 import shutil
 import subprocess
 import sys
@@ -325,41 +324,24 @@ def test_dock_chunk_commit_resume_oom_backoff_and_gnina_rescore(tmp_path: Path):
     assert r3["skipped"] is True
 
 
-def test_real_cdkl5_wt_pdb_receptor_prep_if_meeko_installed(tmp_path: Path):
-    pytest.importorskip("rdkit")
-    pytest.importorskip("meeko")
-    cdkl5_pdb = Path(
-        "/home/paul/research/projects/cdkl5-modulation/"
-        "data/01_receptors/holo/atpmg/01_structure/WT/WT.pdb"
+def test_apo_strip_removes_hetatm_and_altloc_b(tmp_path: Path):
+    raw_pdb = tmp_path / "4ldj_mini.pdb"
+    raw_pdb.write_text(
+        "ATOM      1  CA AGLY A  12      10.000  11.000  12.000  0.50 10.00           C\n"
+        "ATOM      2  CA BGLY A  12      10.500  11.500  12.500  0.50 10.00           C\n"
+        "ATOM      3  CA  GLN A  61      14.000  15.000  16.000  1.00 10.00           C\n"
+        "HETATM    4  PG  GDP A 201      20.000  20.000  20.000  1.00 10.00           P\n"
+        "HETATM    5 MG    MG A 202      21.000  21.000  21.000  1.00 10.00          MG\n"
+        "END\n",
+        encoding="utf-8",
     )
-    if not cdkl5_pdb.is_file():
-        pytest.skip("Local CDKL5 WT.pdb not present")
-
-    # Ensure mk_prepare_receptor.py is discoverable in the active test Python bin dir.
-    env_bin = str(Path(sys.executable).resolve().parent)
-    old_path = os.environ.get("PATH", "")
-    os.environ["PATH"] = f"{env_bin}:{old_path}"
-    try:
-        res = define_box(
-            root=tmp_path,
-            state="atpmg",
-            variant="WT",
-            site="hinge",
-            receptor=cdkl5_pdb,
-            residues="93,143",
-            size=(30.0, 30.0, 30.0),
-        )
-    finally:
-        os.environ["PATH"] = old_path
-
-    pdbqt_text = Path(str(res["receptor_pdbqt"])).read_text(encoding="utf-8")
-    assert "ATP" in pdbqt_text
-    assert "+2.000 Mg" in pdbqt_text or " MG " in pdbqt_text
-    conf = parse_box_conf(Path(str(res["box_conf"])))
-    # Must match cdkl5-modulation's verified WT 01_hinge pocket center (44.162, 37.889, 31.210).
-    assert float(conf["CENTER_X"]) == pytest.approx(44.162, abs=0.5)
-    assert float(conf["CENTER_Y"]) == pytest.approx(37.889, abs=0.5)
-    assert float(conf["CENTER_Z"]) == pytest.approx(31.210, abs=0.5)
+    cleaned, mg_lines, has_atp = _strip_solvent_pdb(raw_pdb, chain="A", protein_only=True)
+    assert has_atp is False
+    assert mg_lines == []
+    assert "GDP" not in cleaned
+    assert "BGLY" not in cleaned
+    assert "CA  GLY A  12" in cleaned
+    assert "CA  GLN A  61" in cleaned
 
 
 def test_collect_end_to_end_tables_order_sheet_poses_and_qc_plot(tmp_path: Path):

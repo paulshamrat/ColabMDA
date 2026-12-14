@@ -106,8 +106,10 @@ def _strip_solvent_pdb(
     src_pdb: Path,
     *,
     keep_resnames: frozenset[str] = frozenset(),
+    chain: str | None = None,
+    protein_only: bool = False,
 ) -> tuple[str, list[str], bool]:
-    """Strip bulk water and monovalent electrolyte ions while preserving protein + cofactors.
+    """Strip bulk water/ions (and HETATM for apo/protein-only) while preserving altLoc A.
 
     Returns (cleaned_pdb_text, mg_lines, has_atp).
     """
@@ -119,9 +121,17 @@ def _strip_solvent_pdb(
     for raw in src_pdb.read_text(encoding="utf-8", errors="replace").splitlines():
         rec = raw[:6].strip()
         if rec in {"ATOM", "HETATM"}:
+            if len(raw) > 16 and raw[16] not in {" ", "A"}:
+                continue
+            if chain and len(raw) > 21 and raw[21].strip() != chain:
+                continue
             resname = raw[17:20].strip().upper()
+            if protein_only and rec == "HETATM" and resname not in keep_resnames:
+                continue
             if resname in drop:
                 continue
+            if len(raw) > 16 and raw[16] == "A":
+                raw = raw[:16] + " " + raw[17:]
             if resname == "ATP":
                 has_atp = True
             if resname == "MG":
@@ -213,6 +223,7 @@ def prepare_receptor(
     state: str,
     variant: str = "WT",
     receptor: str | Path | None = None,
+    chain: str | None = None,
     keep_resnames: list[str] | None = None,
     templates: list[str] | None = None,
     force: bool = False,
@@ -257,7 +268,12 @@ def prepare_receptor(
         _atomic_write_text(pdb_out, "\n".join(pdb_lines) + "\n")
     else:
         extra_keep = frozenset(r.strip().upper() for r in (keep_resnames or []) if r.strip())
-        clean_pdb_text, mg_lines, has_atp = _strip_solvent_pdb(src, keep_resnames=extra_keep)
+        clean_pdb_text, mg_lines, has_atp = _strip_solvent_pdb(
+            src,
+            keep_resnames=extra_keep,
+            chain=chain,
+            protein_only=(state_name == "apo"),
+        )
         _atomic_write_text(pdb_out, clean_pdb_text)
 
         cmd = _find_mk_prepare_receptor()
@@ -273,6 +289,7 @@ def prepare_receptor(
                 "--charge_model",
                 "gasteiger",
                 "-p",
+                "--allow_bad_res",
             ]
             tmpl_args = list(templates or [])
             if has_atp and not any(t.upper().startswith("ATP:") for t in tmpl_args):
@@ -478,6 +495,7 @@ def define_box(
         state=state_name,
         variant=var_name,
         receptor=receptor,
+        chain=chain,
         keep_resnames=keep_resnames,
         templates=templates,
         force=force,

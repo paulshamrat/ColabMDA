@@ -1,4 +1,4 @@
-"""Tests for rootless screening setup, dataset ingestion, QC, and resumable GPU chunking."""
+"""Tests for user-level screening setup, dataset ingestion, QC, and resumable GPU chunking."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def _assert_clean_data_tree(root: Path) -> None:
     assert not list(data_dir.rglob("*_DONE"))
 
 
-def test_screen_setup_script_is_rootless_and_valid_bash():
+def test_screen_setup_script_is_user_level_and_valid_bash():
     script_path = ROOT / "src/colabmda/screen/setup.sh"
     assert script_path.is_file()
     bash = shutil.which("bash")

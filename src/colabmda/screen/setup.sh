@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rootless installer for ColabMDA Small-Molecule Virtual Screening.
+# User-level installer for ColabMDA Small-Molecule Virtual Screening.
 # Works on Google Colab T4, local Linux/WSL2 workstations, and non-root HPC clusters.
 # Never invokes sudo, never mutates a read-only system Conda base, and creates an
 # isolated `screen` conda environment without modifying `cmda`.
@@ -55,7 +55,7 @@ TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/colabmda-screen-XXXXXX")"
 trap 'rm -rf "${TMP_DIR}"' EXIT
 
 echo "=============================================================================="
-echo " ColabMDA Virtual Screening Rootless Setup"
+echo " ColabMDA Virtual Screening Setup (User-Level)"
 echo " Target Platform:    ${TARGET_ENV}"
 echo " Environment Name:   ${ENV_NAME}"
 echo " Uni-Dock GPU:       ${WITH_UNIDOCK} (GPU detected: ${HAS_GPU})"
@@ -132,7 +132,7 @@ else
   fi
 fi
 
-# Optional rootless GNINA binary + user-space CUDA 12 runtime wheels
+# Optional user-level GNINA binary + CUDA 12 runtime wheels
 mkdir -p "${CONDA_PREFIX}/etc/conda/activate.d" "${CONDA_PREFIX}/etc/conda/deactivate.d"
 if [[ "${WITH_GNINA}" == "1" ]]; then
   echo "[INFO] Installing optional GNINA v${GNINA_VERSION} + user-space CUDA 12 runtime..."

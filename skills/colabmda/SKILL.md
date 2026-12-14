@@ -104,14 +104,14 @@ Requires completed classical `prep` (`system.prmtop`, `system.inpcrd`) and `eq` 
 
 ## 5. Small-Molecule GPU Virtual Screening (`cmda screen`)
 
-Uses an isolated rootless `screen` environment (`src/colabmda/screen/setup.sh`: `unidock`, `rdkit`, `meeko`, `colabmda`, optional `WITH_GNINA=1`). CPU stages (`dataset`, `prep`, `box`, `collect`) require zero GPU; only `dock` uses a GPU with automatic chunk resume:
+Uses an isolated user-level `screen` environment (`src/colabmda/screen/setup.sh`: `unidock`, `rdkit`, `meeko`, `colabmda`, optional `WITH_GNINA=1`). CPU stages (`dataset`, `prep`, `box`, `collect`) require zero GPU; only `dock` uses a GPU with automatic chunk resume:
 
 ```bash
-cmda screen box --state atpmg --variant WT --site hinge --residues 93,143 --size 30
+cmda screen box --state apo --variant WT --site switch2 --residues 12,61,68,95,96,99 --size 26
 cmda screen dataset --name smoke_lib --preset smoke
 cmda screen prep --name smoke_lib --profile drug-like --chunk-size 250
-cmda screen dock --state atpmg --variant WT --site hinge --library smoke_lib --search-mode balance
-cmda screen collect --state atpmg --variant WT --site hinge --library smoke_lib --top-k 20
+cmda screen dock --state apo --variant WT --site switch2 --library smoke_lib --search-mode balance
+cmda screen collect --state apo --variant WT --site switch2 --library smoke_lib --top-k 20
 ```
 
 Portable local/HPC wrapper: `examples/screen/screen.sh` (runs locally with `bash` or on HPC with `sbatch`).
