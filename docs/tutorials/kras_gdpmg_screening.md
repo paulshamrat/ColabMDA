@@ -237,6 +237,16 @@ Stage logs: `logs/libraries/zinc20_eeaa/screen_dataset.log`, `logs/libraries/zin
 
 </details>
 
+#### Diversity Selection & Chemical Space Filtering
+
+When `--diverse` is enabled (in `prep` or `collect`), ColabMDA computes 2048-bit Morgan fingerprints (radius 2) and clusters redundant analogs using the **Tanimoto similarity** coefficient:
+
+$$T(A, B) = \frac{\lvert A \cap B \rvert}{\lvert A \cup B \rvert} \in [0, 1]$$
+
+Compounds with $T(A, B) \ge 0.65$ to a higher-ranked scaffold are deferred so your final top-$k$ list covers distinct chemical series instead of near-identical analogs.
+
+![ZINC20 EEAA Preparation and QC Funnel](../images/kras_screening/prep_funnel.png)
+
 > **Downstream Handover:** The verified `chunks/manifest.csv` and `0001..0004.pdbqt.tar.gz` archives are shared across any receptor state (`gdp_1mg`, `apo`), variant (`WT`, `G12D`), or binding site without re-preparing ligands.
 
 ---
@@ -280,6 +290,14 @@ cmda screen dock --state gdp_1mg --variant WT --site switch2 \
 > [!TIP]
 > **How Disconnect Auto-Resume Works:**
 > If Google Colab disconnects after Chunk 2, simply reconnect, mount Drive, activate `screen`, `cd` into `kras-example`, and re-run the **exact same `cmda screen dock` command**. Every committed chunk with all 3 files (`poses.tar.gz`, `scores.csv`, `log`) is skipped automatically.
+
+#### Docking Scoring Physics (Uni-Dock / Vina Empirical Free Energy)
+
+For each candidate pose, Uni-Dock evaluates the AutoDock Vina empirical scoring function as a weighted sum of pairwise steric (Gauss 1, Gauss 2, repulsion), hydrophobic, and hydrogen-bond interactions $f_i(d)$ over intermolecular atom pairs, normalized by a conformational-entropy penalty for flexible ligands with $N_{\text{rot}}$ active rotatable bonds:
+
+$$\Delta G_{\text{bind}} = \frac{\sum_{a \in \text{rec}}\sum_{b \in \text{lig}} \sum_k w_k\, f_k(d_{ab})}{1 + w_{\text{rot}}\, N_{\text{rot}}}$$
+
+More negative $\Delta G_{\text{bind}}$ (in $\text{kcal/mol}$) indicates stronger predicted binding; the denominator prevents overly flexible molecules from winning solely through extra contacts.
 
 ### Verified Colab T4 Throughput (`KRAS 4LDJ gdp_1mg`, `26 Å` Switch-II Box)
 
@@ -339,6 +357,18 @@ data/gdp_1mg/analysis/WT/screening/switch2/zinc20_eeaa/
 Stage log: `logs/gdp_1mg/analysis/WT/screening/switch2/zinc20_eeaa/screen_analysis.log`.
 
 </details>
+
+#### Hit Prioritization & Ligand Efficiency
+
+Raw docking scores correlate with molecular weight (larger molecules form more contacts). To identify compact, high-quality starting points, `order_sheet.csv` also reports **Ligand Efficiency (LE)**:
+
+$$\text{LE} = -\frac{\Delta G_{\text{bind}}}{N_{\text{heavy}}}$$
+
+where $N_{\text{heavy}}$ is the heavy-atom count. Strong small-molecule hits typically combine a top-percentile docking score ($\le -7.5\text{ kcal/mol}$), **$\text{LE} \ge 0.30\text{ kcal/mol/heavy atom}$**, and high drug-likeness (**$\text{QED} \ge 0.65$**).
+
+*What to check in `scores.png`:* Expect an approximately bell-shaped distribution centered near $-6.0\text{ to }-6.5\text{ kcal/mol}$ with a clean high-affinity left tail extending past $-7.5\text{ kcal/mol}$ (and zero extreme artifacts like $-50\text{ kcal/mol}$ from bad atom typing).
+
+![ZINC20 EEAA Docking Score Distribution on KRAS GDP-Mg2+ Switch-II](../images/kras_screening/scores.png)
 
 ---
 

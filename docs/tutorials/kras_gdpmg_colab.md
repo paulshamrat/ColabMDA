@@ -162,6 +162,15 @@ Nucleotide–$\text{Mg}^{2+}$ active sites require specialized polyphosphate and
 | **Nucleotide (`GDP³⁻`)** | Quantum RESP (`GDP-B3`) + CMAP | Hu et al. (*JCIM* 2024) | B3LYP quantum charges + ParmEd polyphosphate CMAP correction |
 | **Ions ($\text{Mg}^{2+}, \text{Na}^+, \text{Cl}^-$)** | Li–Merz 12–6 (`OPC` set) | Li & Merz (*JCTC* 2013; *Chem. Rev.* 2014) | Water-matched octahedral $\text{Mg}^{2+}$ and 150 mM NaCl |
 
+#### Active-Site Parameterization Physics (CMAP & Li–Merz 12–6)
+
+Standard organic force fields (e.g., GAFF) under-represent the coupled $\text{O3B–PB–O3A–PA–O5}'$ polyphosphate torsions and the high charge density of divalent $\text{Mg}^{2+}$. ColabMDA augments the classical potential $U_{\text{MM}}$ (introduced in [Tutorial 01](kras_apo_colab.md)) with two quantum-calibrated active-site terms:
+
+$$U_{\text{holo}} = U_{\text{MM}} + U_{\text{CMAP}}(\phi_{\text{P}\alpha}, \psi_{\text{P}\beta}) + \sum_{j} 4\varepsilon_{\text{Mg},j}\!\left[\left(\frac{\sigma_{\text{Mg},j}}{r_{\text{Mg},j}}\right)^{12} - \left(\frac{\sigma_{\text{Mg},j}}{r_{\text{Mg},j}}\right)^{6}\right]$$
+
+- **$U_{\text{CMAP}}(\phi_{\text{P}\alpha}, \psi_{\text{P}\beta})$** (Hu et al., 2024): 2D B3LYP dihedral correction grid that preserves native diphosphate/triphosphate geometry.
+- **Li–Merz 12–6 (`OPC` set):** Water-matched $\sigma_{\text{Mg}}, \varepsilon_{\text{Mg}}$ parameters that reproduce experimental $\text{Mg}^{2+}$ hydration free energy and octahedral coordination distance ($\sim 2.0\text{ \AA}$) without artificial over-chelation.
+
 #### Electrostatic Charge Breakdown
 - **KRAS WT (1–169):** protein `−5` + `GDP³⁻` (`−3`) + `Mg²⁺` (`+2`) = **`−6`** net solute charge → neutralized with **`31 Na⁺` and `25 Cl⁻`** at 150 mM NaCl (`31 − 25 = +6`).
 - **KRAS G12D (1–169):** Gly12→Asp adds `−1` → **`−7`** net solute charge → neutralized with **`32 Na⁺` and `25 Cl⁻`** (`32 − 25 = +7`).
@@ -258,6 +267,10 @@ Equilibration QC deliverables: `data/gdp_1mg/analysis/WT/eq/figures/qc.png` and 
 
 </details>
 
+*What to check in `qc.png`:* Just like Tutorial 01, verify temperature converges to **$300\text{ K}$** and density settles near **$1.01\text{ g/mL}$**, while the holo backbone $\text{C}\alpha$ RMSD stays tight ($\lesssim 1.0\text{ \AA}$) with `GDP` and $\text{Mg}^{2+}$ remaining seated in the P-loop pocket.
+
+![KRAS Holo GDP-Mg2+ Equilibration QC](../images/kras_gdpmg/eq_qc.png)
+
 > **Downstream Handover:**
 > - `data/gdp_1mg/simulation/WT/eq/npt.state.xml` feeds both classical production MD (**Section 6**) and **Hybrid ML/MM** ([Tutorial 04](kras_gdpmg_mlmm.md)).
 > - `data/gdp_1mg/simulation/WT/eq/eq.pdb` is automatically discovered as the holo Switch-II receptor in **Small-Molecule GPU Virtual Screening** ([Tutorial 03](kras_gdpmg_screening.md)).
@@ -326,6 +339,13 @@ data/gdp_1mg/analysis/
 ```
 
 </details>
+
+### Expected Holo Dynamics Plots (`WT` vs `G12D`)
+
+Compare the holo RMSD and RMSF overlays against the Apo curves from [Tutorial 01](kras_apo_colab.md): bound **GDP + $\text{Mg}^{2+}$** anchors the P-loop (residues 10–17) and reduces backbone fluctuations relative to the nucleotide-free Apo state, while **G12D** selectively perturbs the Switch-I/Switch-II loop dynamics.
+
+![KRAS Holo GDP-Mg2+ WT vs G12D Backbone RMSD](../images/kras_gdpmg/rmsd.png)
+![KRAS Holo GDP-Mg2+ WT vs G12D Per-Residue RMSF](../images/kras_gdpmg/rmsf.png)
 
 ---
 

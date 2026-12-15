@@ -190,6 +190,14 @@ Stage logs: `logs/apo/simulation/WT/prep/prep.log`, `logs/apo/simulation/G12D/pr
 | **Basic** | `LYS` / `ARG` | Positively charged physiological cations (`LYN` if neutral). |
 | **Cysteine** | `CYS` / `CYX` | Free neutral thiol (`CYS`) or disulfide bridge (`CYX`). |
 
+#### Force-Field Potential Energy
+
+During `cmda prep`, Amber `tleap` assigns all bonded and nonbonded parameters defining the classical AMBER potential energy surface (`ff19SB` + 4-point `OPC` water + Li–Merz 12–6 ions):
+
+$$U_{\text{MM}}(\mathbf{r}) = \sum_{\text{bonds}} k_b (b - b_0)^2 + \sum_{\text{angles}} k_\theta (\theta - \theta_0)^2 + \sum_{\text{dihedrals}} \frac{V_n}{2}\bigl[1 + \cos(n\phi - \gamma)\bigr] + \sum_{i<j}\left[\frac{A_{ij}}{r_{ij}^{12}} - \frac{B_{ij}}{r_{ij}^{6}} + \frac{q_i q_j}{4\pi\varepsilon_0 r_{ij}}\right]$$
+
+Long-range electrostatics are evaluated with Particle Mesh Ewald (PME) under periodic boundary conditions, which requires an exact **net charge of `0.000 e`** (`addIonsRand` neutralizes the protein and adds 150 mM NaCl).
+
 > **Downstream Handover:** These solvated parameters are loaded by OpenMM for GPU equilibration in **Section 5 (`cmda sim eq`)**.
 
 ---
@@ -270,12 +278,21 @@ data/apo/
 > [!TIP]
 > **Fast Smoke Test Alternative:** For a 2-minute quick check rather than full 24-stage production relaxation, append `--protocol quick` (runs 100 ps NVT + 100 ps NPT).
 
-### QC Verification
+### Equilibration Physics & QC Verification
+
+Heavy solute atoms are held near their starting coordinates by harmonic position restraints while the solvent box relaxes and heats to 300 K:
+
+$$U_{\text{pos}}(\mathbf{r}) = \frac{1}{2} k \sum_{i \in \text{heavy}} \lVert \mathbf{r}_i - \mathbf{r}_{i,0} \rVert^2, \qquad T(t) = \frac{2 K(t)}{N_{\text{dof}}\, k_B}$$
+
+Here $k$ steps down progressively from $100 \to 0\text{ kcal/mol/\AA}^2$, $K(t)$ is the total kinetic energy, and $N_{\text{dof}}$ is the constrained degrees of freedom.
+
 ```bash
 cat data/apo/analysis/WT/eq/tables/qc.txt
 cat data/apo/analysis/G12D/eq/tables/qc.txt
 ```
-*Expected Output:* `Status: PASSED`, `Cα RMSD: ~0.83 Å` (Confirms temperature $\approx 300\text{ K}$, density $\approx 1.01\text{ g/mL}$).
+*What to check in `qc.png`:* Temperature should fluctuate tightly around **$300 \pm 2\text{ K}$** and bulk OPC water density should plateau near **$1.00\text{–}1.02\text{ g/mL}$** during unrestrained NPT (Stages 23–24), with backbone $\text{C}\alpha$ RMSD staying below $\sim 1.5\text{ \AA}$.
+
+![KRAS Apo Equilibration QC](../images/kras_apo/eq_qc.png)
 
 > **Downstream Handover:** The final thermodynamic state (`eq/npt.state.xml`) and topology serve as the physical starting point for independent production replicas in **Section 6 (`cmda sim md`)**, forking with distinct Maxwell-Boltzmann velocity seeds.
 
@@ -529,6 +546,22 @@ data/apo/analysis/compare/
 ```
 
 </details>
+
+### Interpreting the Structural Metrics & Expected Plots
+
+After aligning every trajectory frame onto the equilibrated reference backbone, `cmda analyze` and `cmda compare` evaluate three core structural observables across all $N$ $\text{C}\alpha$ atoms:
+
+$$\text{RMSD}(t) = \sqrt{\frac{1}{N}\sum_{i=1}^{N} \lVert \mathbf{r}_i(t) - \mathbf{r}_i^{\text{ref}} \rVert^2}, \qquad R_g(t) = \sqrt{\frac{\sum_i m_i \lVert \mathbf{r}_i(t) - \mathbf{r}_{\text{cm}}(t) \rVert^2}{\sum_i m_i}}$$
+
+$$\text{RMSF}_i = \sqrt{\frac{1}{T}\sum_{t=1}^{T} \lVert \mathbf{r}_i(t) - \langle \mathbf{r}_i \rangle \rVert^2}$$
+
+- **Backbone RMSD (`rmsd.png`):** Should rise during initial relaxation and level off into a steady plateau ($\sim 1.0\text{–}2.5\text{ \AA}$ for folded globular KRAS) without continuous upward drift.
+- **Radius of Gyration (`rg.png`):** Measures overall fold compactness; KRAS (residues 1–169) should remain steady near **$\sim 15.0\text{–}15.5\text{ \AA}$**.
+- **Per-Residue RMSF (`rmsf.png`):** Stable $\beta$-sheet core residues stay below $\sim 1.0\text{ \AA}$, while prominent peaks localize cleanly to the catalytic **Switch-I** (residues 30–38) and **Switch-II** (residues 60–76) loops and the C-terminus.
+
+![KRAS Apo WT vs G12D Backbone RMSD](../images/kras_apo/rmsd.png)
+![KRAS Apo WT vs G12D Radius of Gyration](../images/kras_apo/rg.png)
+![KRAS Apo WT vs G12D Per-Residue RMSF](../images/kras_apo/rmsf.png)
 
 > **Downstream Handover:** Review the figures and tables on Google Drive, or use
 > **Section 8** to download them and inspect trajectories locally.

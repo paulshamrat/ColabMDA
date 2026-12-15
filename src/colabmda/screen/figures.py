@@ -50,13 +50,23 @@ def plot_screening_qc(
 
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.2), dpi=300)
 
-    # Panel 1: Vina score histogram
+    # Panel 1: Vina score histogram (focus on favorable <= 0 kcal/mol when present)
     ax0 = axes[0]
     if scores:
-        bins = min(40, max(10, int(len(scores) ** 0.5)))
-        ax0.hist(scores, bins=bins, color="#2b6cb0", alpha=0.82, edgecolor="white", linewidth=0.5)
         scores_sorted = sorted(scores)
         median = scores_sorted[len(scores_sorted) // 2]
+        favorable = [s for s in scores if s <= 0.0]
+        plot_scores = favorable if favorable else scores
+        omitted = len(scores) - len(plot_scores)
+        bins = min(35, max(10, int(len(plot_scores) ** 0.5)))
+        ax0.hist(
+            plot_scores,
+            bins=bins,
+            color="#2b6cb0",
+            alpha=0.82,
+            edgecolor="white",
+            linewidth=0.5,
+        )
         ax0.axvline(
             median, color="#1a202c", linestyle="--", linewidth=1.2, label=f"Median ({median:.2f})"
         )
@@ -67,7 +77,18 @@ def plot_screening_qc(
             linewidth=1.3,
             label=f"Best ({scores_sorted[0]:.2f})",
         )
-        ax0.legend(frameon=False, fontsize=8)
+        if omitted:
+            ax0.text(
+                0.98,
+                0.95,
+                f"{omitted} clashed (>0) omitted",
+                transform=ax0.transAxes,
+                ha="right",
+                va="top",
+                fontsize=7.5,
+                color="#4a5568",
+            )
+        ax0.legend(frameon=False, fontsize=8, loc="upper left")
     ax0.set_xlabel("Docking Score (kcal/mol)")
     ax0.set_ylabel("Ligand Count")
     ax0.set_title("Score Distribution")
@@ -77,7 +98,12 @@ def plot_screening_qc(
     # Panel 2: Score vs Molecular Weight (size-bias check)
     ax1 = axes[1]
     if mw_all:
-        ax1.scatter(mw_all, sc_mw_all, s=14, alpha=0.45, color="#4a5568", label="All docked")
+        fav_pairs = [(m, s) for m, s in zip(mw_all, sc_mw_all) if s <= 0.0]
+        if fav_pairs:
+            p_mw, p_sc = zip(*fav_pairs)
+        else:
+            p_mw, p_sc = mw_all, sc_mw_all
+        ax1.scatter(p_mw, p_sc, s=14, alpha=0.45, color="#4a5568", label="All docked")
         if mw_top:
             ax1.scatter(mw_top, sc_mw_top, s=26, alpha=0.95, color="#c53030", label="Top hits")
         ax1.legend(frameon=False, fontsize=8)
