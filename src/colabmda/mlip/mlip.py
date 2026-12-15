@@ -176,7 +176,9 @@ def select_ml_region(
         if "ATP" not in present_resnames:
             for cand in ("GDP", "GTP", "ADP"):
                 if cand in present_resnames:
-                    effective_resnames = (cand, "MG")
+                    # Keep solvent-exposed diphosphate Mg2+ in water-matched MM under mechanical
+                    # embedding so OPC hydration does not strip Mg2+; override via MLIP_RESNAMES.
+                    effective_resnames = (cand,) if cand in ("GDP", "ADP") else (cand, "MG")
                     break
 
     ml_atoms: list[int] = []
@@ -184,6 +186,10 @@ def select_ml_region(
     site: dict[str, object] = {"d153_od": [], "ligand_resname": None}
 
     for res in topology.residues():
+        if res.name == "MG":
+            for atom in res.atoms():
+                if atom.name == "MG" and "mg" not in site:
+                    site["mg"] = atom.index
         if res.name in effective_resnames:
             for atom in res.atoms():
                 ml_atoms.append(atom.index)

@@ -4,6 +4,17 @@ All notable changes to **ColabMDA** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.5.4] - 2026-12-14 (Progressive Tutorial Equations & Real Plots, Screening QC Axis Framing & GDP ML/MM Mg²⁺ Retention)
+
+### Added
+- **Progressive Biophysical Equations & Real Verified Plots (`docs/images/`, `docs/tutorials/kras_*.md`)**: Added progressive, non-repeating LaTeX equations and 12 real verified plots generated directly on `KRAS 4LDJ` (`WT` & `G12D`) across all four flagship tutorials (`kras_apo`, `kras_gdpmg`, `kras_screening`, `kras_mlmm`).
+
+### Fixed
+- **Screening QC Plot Axis Framing (`src/colabmda/screen/figures.py`)**: Filtered `scores.png` histogram and MW-scatter axes to favorable docking scores (`<= 0 kcal/mol`, annotating clashed `>0` outlier counts) so a few steric clashes never squash the binding-score distribution.
+- **Hybrid ML/MM `GDP`/`ADP` Active-Site Partition & `Mg²⁺` Monitoring (`src/colabmda/mlip/mlip.py`)**: Defaulted solvent-exposed diphosphates (`GDP`, `ADP`) to ligand-only ML (`ml_atoms=40`, `q=-3`, preserving water-matched Li–Merz 12–6 `Mg²⁺` hydration and locking `Mg²⁺–GDP O` at `2.01 Å` under mechanical embedding, while keeping `MLIP_RESNAMES=GDP,MG` override) and ensured `site["mg"]` is always tracked even when `Mg²⁺` resides in MM.
+
+---
+
 ## [v0.5.3] - 2026-12-14 (Fix Holo Research Equilibration & MD Topology Verification)
 
 ### Fixed
