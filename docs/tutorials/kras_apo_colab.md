@@ -1,6 +1,6 @@
 # KRAS (4LDJ) Apo State: Google Colab Walkthrough
 
-This tutorial provides a streamlined simulation walkthrough for the **Apo state** of the **KRAS GTPase** (UniProt **P01116**, PDB **4LDJ** Chain A, residues **1–169**), comparing the Wild-Type (WT) protein against the oncogenic point mutant **G12D**.
+This tutorial walks through simulating the **Apo state** of the **KRAS GTPase** (UniProt **P01116**, PDB **4LDJ** Chain A, residues **1–169**), comparing the Wild-Type (WT) protein against the oncogenic point mutant **G12D**.
 
 Run the exact same workflow on a **Google Colab GPU** (browser terminal or `colab` CLI), a **local Linux/WSL2 GPU workstation**, or an **HPC cluster**. All installation is user-level (no `sudo` required), and `cmda` writes outputs inside whichever project folder you choose.
 

@@ -141,7 +141,7 @@ MLIP_STATE=gdp_1mg MLIP_VARIANT=WT python -m colabmda.mlip.mlip
 # MLIP_STATE=gdp_1mg MLIP_VARIANT=G12D python -m colabmda.mlip.mlip
 ```
 
-If Colab disconnects mid-run, re-running the exact same command skips completed equilibration and committed chunks (`chunks/0001.dcd`, `chunks/0002.dcd`, ...) and resumes seamlessly from `state.xml`.
+If Colab disconnects mid-run, re-running the exact same command skips completed equilibration and committed chunks (`chunks/0001.dcd`, `chunks/0002.dcd`, ...) and resumes from `state.xml`.
 
 ### Environment Overrides
 
