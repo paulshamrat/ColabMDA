@@ -1,6 +1,6 @@
 # KRAS (4LDJ) Small-Molecule GPU Virtual Screening: Google Colab Walkthrough
 
-This tutorial provides a streamlined single-GPU virtual screening walkthrough for the **GDP–$\text{Mg}^{2+}$ Holo state** (`gdp_1mg`) of human **KRAS** (UniProt **P01116**, PDB **4LDJ** Chain A, **WT** and optional **G12D**, Switch-II allosteric pocket around residues **12, 61, 68, 95, 96, 99**), screening a real purchasable **ZINC20 in-stock library** (`EEAA.smi`) with **Uni-Dock** on a Google Colab T4 GPU and optional **GNINA** CNN rescoring.
+This tutorial walks through single-GPU virtual screening of the **GDP–$\text{Mg}^{2+}$ Holo state** (`gdp_1mg`) of human **KRAS** (UniProt **P01116**, PDB **4LDJ** Chain A, **WT** and optional **G12D**, Switch-II allosteric pocket around residues **12, 61, 68, 95, 96, 99**), screening a purchasable **ZINC20 in-stock library** (`EEAA.smi`) with **Uni-Dock** on a GPU and optional **GNINA** CNN rescoring.
 
 Run the workflow on a **Google Colab cloud GPU** (browser terminal or `colab` CLI) inside the same **`kras-example`** project folder on **Google Drive** as [Tutorial 01 (Apo MD)](kras_apo_colab.md) and [Tutorial 02 (Holo GDP–Mg²⁺ MD)](kras_gdpmg_colab.md). Every completed ligand chunk is committed atomically to Drive so any Colab disconnect resumes automatically with one command. The exact same `cmda screen` commands also run at the user level (no `sudo` required) on local Linux/WSL2 GPUs (`bash examples/screen/screen.sh`) and HPC Slurm clusters (`sbatch examples/screen/screen.sh`).
 
@@ -147,16 +147,16 @@ Stage logs: `logs/gdp_1mg/screening/WT/receptor/screen_receptor.log`, `logs/gdp_
 
 ---
 
-## 4. Real Library Preparation & GPU Chunking (CPU)
+## 4. Library Preparation & GPU Chunking (CPU)
 
 All dataset ingestion, salt stripping, normalization, vendor/purchasability tagging, medchem boil-down, pre-GPU atom-type QC, and 3D PDBQT chunking run on **CPU** (zero GPU required). `cmda screen dataset` works with **any** local `.smi`/`.csv`/`.tsv`/`.sdf`/`.mol2` file, direct URL, ZINC20 Tranche Browser `.uri`/`.wget` manifest, or commercial catalog preset (`enamine`, `chembridge`, `chemdiv`, `fda`).
 
-### 4.1. Ingest a Real Purchasable ZINC20 In-Stock Library (`EEAA.smi`)
+### 4.1. Ingest a Purchasable ZINC20 In-Stock Library (`EEAA.smi`)
 
-Download and normalize **1,000 real drug-like in-stock molecules** from ZINC20 tranche **`EEAA`** (`https://files.docking.org/2D/EE/EEAA.smi` — MW 325–350 Da, LogP 2–2.5, in-stock purchasable):
+Download and normalize **1,000 drug-like in-stock molecules** from ZINC20 tranche **`EEAA`** (`https://files.docking.org/2D/EE/EEAA.smi` — MW 325–350 Da, LogP 2–2.5, in-stock purchasable):
 
 ```bash
-# Ingest 1,000 real purchasable ZINC20 compounds (drop --limit 1000 to ingest the full ~50k tranche):
+# Ingest 1,000 purchasable ZINC20 compounds (drop --limit 1000 to ingest the full ~50k tranche):
 cmda screen dataset --name zinc20_eeaa \
   --url https://files.docking.org/2D/EE/EEAA.smi \
   --purchasability in_stock \
@@ -398,13 +398,13 @@ One portable script—[`examples/screen/screen.sh`](../../examples/screen/screen
 
 ```bash
 # Local Linux / WSL2 GPU (bash ignores the #SBATCH header):
-bash examples/screen/screen.sh
+bash examples/screen/screen.sh ~/research/projects/kras-example gdp_1mg WT switch2 zinc20_eeaa balance
 
 # Single-GPU HPC Slurm job:
-sbatch examples/screen/screen.sh
+sbatch examples/screen/screen.sh ~/research/projects/kras-example gdp_1mg WT switch2 zinc20_eeaa balance
 
 # Multi-GPU HPC Slurm job array (one chunk per GPU automatically via SLURM_ARRAY_TASK_ID):
-sbatch --array=1-4 examples/screen/screen.sh
+sbatch --array=1-4 examples/screen/screen.sh ~/research/projects/kras-example gdp_1mg WT switch2 zinc20_eeaa balance
 ```
 
 ---

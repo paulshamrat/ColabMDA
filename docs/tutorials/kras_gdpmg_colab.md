@@ -1,6 +1,6 @@
 # KRAS (4LDJ) Holo State (GDP + 1 Mg²⁺): Google Colab Walkthrough
 
-This tutorial provides a streamlined, end-to-end cloud walkthrough for simulating the **GDP–$\text{Mg}^{2+}$ bound Holo state** (`gdp_1mg`) of human **KRAS** (UniProt **P01116**, PDB **4LDJ** Chain A, residues **1–169**, **Wild-Type** vs **G12D** oncogenic mutant).
+This tutorial walks through simulating the **GDP–$\text{Mg}^{2+}$ bound Holo state** (`gdp_1mg`) of human **KRAS** (UniProt **P01116**, PDB **4LDJ** Chain A, residues **1–169**, **Wild-Type** vs **G12D** oncogenic mutant).
 
 Run the entire workflow inside a **Google Colab cloud GPU** session (browser terminal or `colab` CLI) in the same **`kras-example`** project directory on **Google Drive** as [Tutorial 01 (Apo MD)](kras_apo_colab.md). ColabMDA transfers the experimental **GDP** and **$\text{Mg}^{2+}$** coordinates from crystal structure **4LDJ** onto your canonical WT and G12D models, parameterizes the nucleotide center with **Hu et al. (2024) B3LYP quantum RESP charges + CMAP**, and runs disconnect-resumable GPU equilibration and production MD.
 
@@ -372,7 +372,7 @@ colab stop -s cmda
 
 ## Next Tutorials in This Project (`kras-example`)
 
-- **[Tutorial 03: Small-Molecule GPU Virtual Screening](kras_gdpmg_screening.md)** — Screen real purchasable ZINC20 compounds against the equilibrated `gdp_1mg` Switch-II pocket (`eq/eq.pdb`) built in Section 5.
+- **[Tutorial 03: Small-Molecule GPU Virtual Screening](kras_gdpmg_screening.md)** — Screen purchasable ZINC20 compounds against the equilibrated `gdp_1mg` Switch-II pocket (`eq/eq.pdb`) built in Section 5.
 - **[Tutorial 04: Protein–Ligand Hybrid ML/MM](kras_gdpmg_mlmm.md)** — Upgrade the `GDP³⁻ + Mg²⁺` active site (`eq/npt.state.xml`) to the polarizable `mace-polar-1-small` neural potential.
 
 ---

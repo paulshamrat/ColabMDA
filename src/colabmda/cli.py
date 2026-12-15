@@ -322,13 +322,6 @@ def _dispatch_prep(args) -> int:
 
 
 def _dispatch_stage(args) -> int:
-    if getattr(args, "example", None):
-        from colabmda.core.examples import install_example
-
-        if not args.root:
-            raise ValueError("--example requires an explicit --root")
-        return install_example(args.example, args.root)
-
     from colabmda.core.project import ProjectPaths, resolve_project_root
     from colabmda.core.taxonomy import SystemSpec
 
@@ -1511,9 +1504,6 @@ def main():
     )
     p_top_stage.add_argument(
         "--state", default="atp_2mg_eb2", help="State tag (default: atp_2mg_eb2)"
-    )
-    p_top_stage.add_argument(
-        "--example", choices=["trpcage", "fkbp", "hras"], help="Install a complete runnable example"
     )
     p_top_stage.add_argument(
         "--scripts", action="store_true", help="Optionally generate legacy batch wrappers"

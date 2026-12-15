@@ -30,7 +30,7 @@ AI and coding-agent references are in [llms.txt](llms.txt) and
 | :---: | :--- | :--- | :--- |
 | 01 | [Protein in Water](docs/tutorials/kras_apo_colab.md) | KRAS (`4LDJ`, WT vs G12D) Apo structure fetching, modeling, 24-stage equilibration, chunked MD, and comparative trajectory analysis | Google Colab / Local / HPC |
 | 02 | [Protein–Cofactor in Water](docs/tutorials/kras_gdpmg_colab.md) | KRAS (`4LDJ`, WT vs G12D) Holo `GDP–Mg²⁺` assembly, Hu 2024 quantum nucleotide parameterization + CMAP, equilibration, MD, and analysis | Google Colab / Local / HPC |
-| 03 | [Small-Molecule GPU Virtual Screening](docs/tutorials/kras_gdpmg_screening.md) | User-level CPU dataset prep (real ZINC20 `in-stock` / commercial / custom), chunked single-GPU Uni-Dock screening on KRAS `GDP–Mg²⁺` Switch-II with disconnect auto-resume, optional GNINA rescoring, and vendor order sheets | Google Colab / Local / HPC |
+| 03 | [Small-Molecule GPU Virtual Screening](docs/tutorials/kras_gdpmg_screening.md) | User-level CPU dataset prep (ZINC20 `in-stock` / commercial / custom), chunked single-GPU Uni-Dock screening on KRAS `GDP–Mg²⁺` Switch-II with disconnect auto-resume, optional GNINA rescoring, and vendor order sheets | Google Colab / Local / HPC |
 | 04 | [Protein–Ligand Hybrid ML/MM](docs/tutorials/kras_gdpmg_mlmm.md) | Hybrid ML/MM simulation in explicit water using `MACE-Polar` for the KRAS `GDP³⁻` cofactor (40 ML atoms, charge `-3`) and classical AMBER MM for KRAS, $\text{Mg}^{2+}$, and OPC water | Google Colab / Local / HPC |
 
 ## 2. Workflow overview

@@ -1,12 +1,10 @@
 """Numbering, archive fallback and mutation gates for natural-protein tutorials."""
 
 import io
-import json
 from urllib.error import HTTPError
 
 import pytest
 
-from colabmda.core.examples import install_example
 from colabmda.core.taxonomy import SystemSpec
 from colabmda.modeller.structure import fetch_archive, verify_sequence
 from colabmda.modeller.substrate import assemble_system_model
@@ -14,21 +12,6 @@ from colabmda.modeller.substrate import assemble_system_model
 
 def coordinate(residue="GLY", position=2, chain="A"):
     return f"ATOM      1  CA  {residue} {chain}{position:4d}       1.000   2.000   3.000  1.00  0.00           C\nEND\n"
-
-
-def test_examples_coexist_without_replacing_trpcage(tmp_path):
-    for name in ["trpcage", "fkbp", "hras"]:
-        install_example(name, tmp_path)
-    original = (tmp_path / "data/00_setup/example.json").read_bytes()
-    for name in ["fkbp", "hras"]:
-        receipt = json.loads((tmp_path / f"data/00_setup/{name}.json").read_text())
-        assert len(receipt["files"]) == 7
-        install_example(name, tmp_path)
-        script = tmp_path / f"scripts/01_structure/{name}/02_model.py"
-        script.write_text("user edit")
-        with pytest.raises(ValueError, match="preserved"):
-            install_example(name, tmp_path)
-    assert (tmp_path / "data/00_setup/example.json").read_bytes() == original
 
 
 def test_mmcif_failure_falls_back_and_retains_archive(tmp_path, monkeypatch):
