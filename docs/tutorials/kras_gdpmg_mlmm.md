@@ -83,7 +83,7 @@ cd ~/research/projects/kras-example
 | Component | Region | Representation | Key Details |
 | :--- | :--- | :--- | :--- |
 | **Nucleotide Cofactor** | ML | `mace-polar-1-small` (`OpenMM-ML`) | `GDP³⁻` (`40` atoms), auto-detected with formal charge **`−3`**, `multiplicity=1` |
-| **Protein, $\text{Mg}^{2+}$ & Solvent** | MM | AMBER `ff19SB` + OPC + Li–Merz 12–6 | `KRAS (4LDJ, 1–169)` + octahedral `Mg²⁺` + 150 mM NaCl (`48,211` atoms); OPC `EPW` virtual-site safeguard enabled |
+| **Protein, $\text{Mg}^{2+}$ & Solvent** | MM | AMBER `ff19SB` + OPC + Li–Merz 12–6 | `KRAS (4LDJ, 1–169)` + octahedral `Mg²⁺` + 150 mM NaCl (`~48k` atoms); OPC `EPW` virtual-site safeguard enabled |
 | **ML/MM Coupling** | Hybrid | Mechanical embedding | Barostat stripped (box volume pre-equilibrated by classical NPT) |
 | **Pre-MD Relaxation** | NVT | 50-step EM + `5.0 ps` NVT (`300 K`) | Smoothly adapts classical `GDP` geometry to MACE forces (`dt = 1.0 fs`) |
 

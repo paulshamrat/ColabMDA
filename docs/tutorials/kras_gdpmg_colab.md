@@ -183,7 +183,7 @@ cmda prep --state gdp_1mg --variant G12D --salt 0.15
 ```
 
 <details open>
-<summary><b>Verified Terminal Output: Amber Parameterization & Hu 2024 CMAP</b></summary>
+<summary><b>Example Verified Output: Amber Parameterization & Hu 2024 CMAP</b></summary>
 
 ```text
 [OK] Assembled model coordinates: data/gdp_1mg/simulation/WT/prep/model.pdb
@@ -192,15 +192,17 @@ cmda prep --state gdp_1mg --variant G12D --salt 0.15
 [OK] Built Amber coordinates: data/gdp_1mg/simulation/WT/prep/system.inpcrd
 [OK] Built solvated model: data/gdp_1mg/simulation/WT/prep/solvated.pdb
 [OK] System charge verified: 0.0001 e [PASS - NEUTRAL]
-[OK] Solvation & ions: 11,506 OPC waters | Counter-ions: 25 Cl-, 1 MG, 31 Na+ | Total atoms: 48,831
+[OK] Solvation & ions: 11,351 OPC waters | Counter-ions: 25 Cl-, 1 MG, 31 Na+ | Total atoms: 48,211
 [OK] Assembled model coordinates: data/gdp_1mg/simulation/G12D/prep/model.pdb
 [OK] Applied Hu 2024 B3LYP CMAP topology correction: data/gdp_1mg/simulation/G12D/prep/system.prmtop
 [OK] Built Amber topology: data/gdp_1mg/simulation/G12D/prep/system.prmtop
 [OK] Built Amber coordinates: data/gdp_1mg/simulation/G12D/prep/system.inpcrd
 [OK] Built solvated model: data/gdp_1mg/simulation/G12D/prep/solvated.pdb
 [OK] System charge verified: 0.0001 e [PASS - NEUTRAL]
-[OK] Solvation & ions: 11,502 OPC waters | Counter-ions: 25 Cl-, 1 MG, 32 Na+ | Total atoms: 48,821
+[OK] Solvation & ions: 11,347 OPC waters | Counter-ions: 25 Cl-, 1 MG, 32 Na+ | Total atoms: 48,201
 ```
+
+*What to check:* Neutrality (`0.0001 e [PASS - NEUTRAL]`), Hu 2024 CMAP applied, and exact counter-ion counts (`25 Cl-, 1 MG, 31 Na+` for WT; `32 Na+` for G12D). Exact OPC water count (`~11,300–11,550`) and total atoms (`~48,200–48,900`) can vary by ~1–2% across AmberTools/Modeller builds or machines.
 
 </details>
 
@@ -212,13 +214,13 @@ data/gdp_1mg/simulation/
 ├── WT/
 │   └── prep/
 │       ├── model.pdb                                # Assembled WT + GDP + Mg2+ coordinates
-│       ├── solvated.pdb                             # Solvated OPC box (48,831 atoms)
+│       ├── solvated.pdb                             # Solvated OPC box (~48k atoms)
 │       ├── system.prmtop                            # Amber topology with Hu 2024 GDP CMAP
 │       └── system.inpcrd                            # Amber coordinates
 └── G12D/
     └── prep/
         ├── model.pdb                                # Assembled G12D + GDP + Mg2+ coordinates
-        ├── solvated.pdb                             # Solvated OPC box (48,821 atoms)
+        ├── solvated.pdb                             # Solvated OPC box (~48k atoms)
         ├── system.prmtop                            # Amber topology with Hu 2024 GDP CMAP
         └── system.inpcrd                            # Amber coordinates
 ```
